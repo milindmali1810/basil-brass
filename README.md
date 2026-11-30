@@ -9,7 +9,7 @@ Upload one Excel guest list. The system handles the rest:
 
 It never contacts the caterer.
 
-**Live app:** _see the submission link_ · **Stack:** Next.js 16 (App Router, TypeScript strict) on Vercel · Vercel Workflows (durable timers) · Neon Postgres · Gmail SMTP/IMAP · Vercel AI Gateway + AI SDK 7 (structured output) · ExcelJS · Vitest
+**Live app:** https://basil-brass.vercel.app · **Stack:** Next.js 16 (App Router, TypeScript strict) on Vercel · Vercel Workflows (durable timers) · Neon Postgres · Gmail SMTP/IMAP · Vercel AI Gateway + AI SDK 7 (structured output) · ExcelJS · Vitest
 
 > Governing principle: **AI understands. Code decides. Automation executes. Tests verify.**
 > The LLM only turns a reply into a validated structure. Deterministic code decides everything else:
