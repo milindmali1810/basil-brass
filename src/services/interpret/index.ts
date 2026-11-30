@@ -53,7 +53,10 @@ export interface InterpretContext {
   partySize: number | null;
 }
 
+let aiPausedUntil = 0; // circuit breaker after account-level failures
+
 export function aiConfigured(): boolean {
+  if (process.env.AI_DISABLED === "1") return false;
   return Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL);
 }
 
@@ -95,11 +98,15 @@ export async function interpretReply(
   const text = cleanReply(raw);
   if (!text) return null;
   if (isAutomatic({ ...meta, text })) return null;
-  if (aiConfigured()) {
+  if (aiConfigured() && Date.now() > aiPausedUntil) {
     try {
       return await aiInterpret(text, ctx);
     } catch (err) {
-      console.error("[interpret] AI failed, using rules:", (err as Error).message);
+      const e = err as { message?: string; statusCode?: number; cause?: { statusCode?: number } };
+      const status = e.statusCode ?? e.cause?.statusCode;
+      // Account/auth problems won't fix themselves per request: stop calling for a while.
+      if (status === 401 || status === 402 || status === 403) aiPausedUntil = Date.now() + 10 * 60_000;
+      console.error("[interpret] AI failed, using rules:", e.message?.slice(0, 200));
     }
   }
   return rulesInterpret(text);

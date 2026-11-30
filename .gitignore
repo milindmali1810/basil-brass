@@ -14,3 +14,7 @@ src/app/.well-known/workflow/
 uploads/
 *.local.xlsx
 /.swc
+
+.vercel
+.env*
+!.env.example
