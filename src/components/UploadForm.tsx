@@ -2,7 +2,7 @@
 import { Loader2, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FileDrop } from "./FileDrop";
+import { FileDrop, SampleButtons } from "./FileDrop";
 import { btnPrimary, ValidationErrors, type ApiIssue } from "./ui";
 
 interface ErrorState {
@@ -41,7 +41,10 @@ export function UploadForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <FileDrop id="live-file" file={file} onFile={(f) => (setFile(f), setError(null))} />
+      <div>
+        <FileDrop id="live-file" file={file} onFile={(f) => (setFile(f), setError(null))} />
+        <SampleButtons disabled={busy} onFile={(f) => (setFile(f), setError(null))} />
+      </div>
       {error && <ValidationErrors {...error} />}
       <button type="submit" className={`${btnPrimary} w-full`} disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}

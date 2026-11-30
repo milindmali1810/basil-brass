@@ -7,7 +7,7 @@ import { parseWorkbook } from "@/domain/workbook";
 import { simulateEvent, type ScriptedReply } from "@/domain/simulate";
 import { validationError } from "@/domain/emails";
 import { interpretReply } from "@/services/interpret";
-import { apiError, readUpload } from "@/lib/http";
+import { apiError, MAX_UPLOAD_BYTES, readUpload } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -38,14 +38,46 @@ function parseReplies(raw: FormDataEntryValue | null): ScriptedReply[] | string 
   return out;
 }
 
+/** Accepts multipart (file + replies) or JSON ({ workbook: "<base64 .xlsx>", replies: [...] }). */
+async function readInput(req: Request): Promise<{ bytes: Uint8Array; replies: ScriptedReply[] } | { error: Response }> {
+  if ((req.headers.get("content-type") ?? "").includes("application/json")) {
+    let body: { workbook?: unknown; file?: unknown; replies?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return { error: apiError(400, "BAD_REQUEST", "Body is not valid JSON.") };
+    }
+    const b64 = typeof body.workbook === "string" ? body.workbook : typeof body.file === "string" ? body.file : "";
+    if (!b64) return { error: apiError(400, "NO_FILE", 'Send {"workbook": "<base64 of the .xlsx>", "replies": [...]}, or use multipart/form-data.') };
+    const bytes = Uint8Array.from(Buffer.from(b64.replace(/^data:[^,]*,/, ""), "base64"));
+    if (bytes.length > MAX_UPLOAD_BYTES) return { error: apiError(413, "FILE_TOO_LARGE", "The file is larger than 2 MB.") };
+    const replies = parseReplies(body.replies === undefined ? null : JSON.stringify(body.replies));
+    if (typeof replies === "string") return { error: apiError(400, "INVALID_REPLIES", replies) };
+    return { bytes, replies };
+  }
+  const up = await readUpload(req);
+  if ("error" in up) return up;
+  const replies = parseReplies(up.form.get("replies"));
+  if (typeof replies === "string") return { error: apiError(400, "INVALID_REPLIES", replies) };
+  return { bytes: up.bytes, replies };
+}
+
+export function GET() {
+  return apiError(405, "METHOD_NOT_ALLOWED", "Use POST.", {
+    usage: {
+      multipart: 'file=@guests.xlsx, replies=[{"guestId":"G001","text":"Yes, with my wife","atMinute":5}]',
+      json: '{"workbook":"<base64 .xlsx>","replies":[{"guestId":"G001","text":"Yes","atMinute":5}]}',
+    },
+  });
+}
+
 export async function POST(req: Request) {
   try {
-    const up = await readUpload(req);
-    if ("error" in up) return up.error;
-    const replies = parseReplies(up.form.get("replies"));
-    if (typeof replies === "string") return apiError(400, "INVALID_REPLIES", replies);
+    const input = await readInput(req);
+    if ("error" in input) return input.error;
+    const { replies } = input;
 
-    const parsed = await parseWorkbook(up.bytes);
+    const parsed = await parseWorkbook(input.bytes);
     if (!parsed.ok) {
       const { eventId, hostEmail } = parsed.partialEvent;
       return apiError(422, "INVALID_WORKBOOK", `The guest list cannot be used (${parsed.errors.length} problem${parsed.errors.length > 1 ? "s" : ""}). No emails were sent to guests.`, {

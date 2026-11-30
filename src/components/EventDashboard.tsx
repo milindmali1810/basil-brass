@@ -127,6 +127,8 @@ export function EventDashboard({ id }: { id: string }) {
         <Stat label="Emails" value={s.emailsSent} hint={`sent · ${s.emailsRecorded} total`} />
       </div>
 
+      <WindowTimeline data={data} />
+
       {closed && data.report && <ReportCard id={id} eventId={data.event.eventId} report={data.report} data={data} />}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -137,6 +139,49 @@ export function EventDashboard({ id }: { id: string }) {
       <Outbox data={data} />
       <Activity data={data} />
     </div>
+  );
+}
+
+/** Invite → reminder 1 → reminder 2 → close, with live progress. */
+function WindowTimeline({ data }: { data: PublicEvent }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const start = Date.parse(data.startedAt);
+  const close = Date.parse(data.closesAt);
+  const span = close - start;
+  const gap = data.event.reminderGapMinutes * 60_000;
+  const points = [
+    { at: start, label: "Invitations" },
+    ...[1, 2].map((k) => ({ at: start + k * gap, label: `Reminder ${k}` })).filter((p) => p.at < close),
+    { at: close, label: "Window closes" },
+  ];
+  const pct = (t: number) => Math.min(100, Math.max(0, ((t - start) / span) * 100));
+  const progress = data.status === "CLOSED" ? 100 : pct(now + (Date.parse(data.serverTime) - Date.now()));
+  return (
+    <Card>
+      <div className="px-5 pb-9 pt-5">
+        <p className="mb-4 text-sm font-semibold text-ink">RSVP window</p>
+        <div className="relative mx-3 h-2 rounded-full bg-basil-50" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} aria-label="RSVP window progress">
+          <div className="h-2 rounded-full bg-basil-500 transition-[width] duration-1000 ease-linear" style={{ width: `${progress}%` }} />
+          {points.map((p, i) => {
+            const done = progress >= pct(p.at);
+            const align = i === 0 ? "left-0 text-left" : i === points.length - 1 ? "right-0 text-right" : "left-1/2 -translate-x-1/2 text-center";
+            return (
+              <div key={p.label} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${pct(p.at)}%` }}>
+                <span className={`block size-4 rounded-full border-2 ${done ? "border-basil-600 bg-basil-600" : "border-line bg-white"}`} />
+                <span className={`absolute top-5 whitespace-nowrap text-[11px] leading-tight text-muted ${align}`}>
+                  <span className={`block font-semibold ${done ? "text-basil-700" : ""}`}>{p.label}</span>
+                  {fmt(new Date(p.at).toISOString()).replace(/:\d\d (?=[ap]m)/i, " ")}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Card>
   );
 }
 

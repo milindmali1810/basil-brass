@@ -1,84 +1,163 @@
-// Deterministic fallback interpreter. Used when the LLM is unavailable or fails validation.
-// Deliberately conservative: anything it is not sure about is UNCLEAR (→ clarification),
-// never a guessed "attending".
+// Deterministic reply reader. Production fallback when the LLM is unavailable or fails validation.
+// Conservative by design: anything it cannot read with confidence is UNCLEAR (→ one clarification
+// email), never a guessed "attending" or a guessed party size.
 import type { DietaryCount, Interpretation } from "@/domain/types";
 
 const NUM: Record<string, number> = {
-  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  couple: 2, both: 2, pair: 2,
+  a: 1, an: 1, one: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  couple: 2, both: 2, pair: 2, dono: 2, teen: 3, char: 4, chaar: 4,
 };
-const num = (w: string): number | null => (/^\d+$/.test(w) ? Number(w) : (NUM[w] ?? null));
+const N = "(\\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|dono|teen|chaar)";
+const num = (w: string | undefined): number | null => (w === undefined ? null : /^\d+$/.test(w) ? Number(w) : (NUM[w] ?? null));
 
-const OPT_OUT = /\b(stop( emailing| sending| contacting)?|unsubscribe|leave me alone|do not (email|contact|mail)|don'?t (email|contact|mail|message)|no more (emails?|mails?|messages?)|remove me|take me off)\b/;
-const DECLINE =
-  /\b(can'?t|cannot|can not|won'?t|will not|unable to|not able to|couldn'?t|wont)\s+(be able to\s+)?(make|come|attend|join|be there|do it|go)\b|\bnot (coming|attending|going|joining|able)\b|\b(declin\w*|regrets?|regretfully|sadly no|unfortunately no|will miss)\b|^\s*(no|nope|nah)\b/;
-const MAYBE = /\b(maybe|may be|not sure|unsure|might|let me (check|see|confirm)|tentative(ly)?|possibly|perhaps|will (confirm|let you know)|tbc|tbd|depends|probably|hopefully|i'?ll try|trying to)\b/;
+// ---------- intent signals ----------
+const OPT_OUT =
+  /\b(stop( emailing| sending| contacting| messaging)?|unsubscribe|leave me alone|(do not|don'?t|never) (email|contact|mail|message|write to) me|no more (emails?|mails?|messages?)|remove me|take me off)\b/;
+const DECLINE = new RegExp(
+  [
+    "\\b(can'?t|cannot|can not|won'?t|will not|unable to|not able to|couldn'?t|wont|will be unable to)\\s+(be able to\\s+)?(make|come|attend|join|be there|do it|go)\\b",
+    "\\b(won'?t|will not|not)\\s+be\\s+(attending|coming|joining|there|able)\\b",
+    "\\bnot (coming|attending|going|joining|able to (come|make|attend))\\b",
+    "\\b(declin\\w*|regrets?|regretfully|sadly no|unfortunately no|will miss|count me out|not this time|i'?ll pass|pass this time|skip this one)\\b",
+    "\\b(out of (town|station|the country)|travell?ing (that|on|then)|prior (commitment|engagement)|other plans|(busy|tied up|occupied) (that|on|then)|not available|unavailable)\\b",
+    "\\bnahi\\s+(aa|aaunga|aaungi|aayenge|aa\\s+(paunga|paungi|payenge|sakta|sakti|sakenge|raha|rahi|rahe))\\b",
+    "^\\s*(no|nope|nah|na)\\b",
+  ].join("|"),
+);
+const MAYBE =
+  /\b(maybe|may be|not sure|unsure|might|let you know|let me (check|see|confirm|know)|tentative(ly)?|possibly|perhaps|will (confirm|revert|get back)|get back to you|tbc|tbd|depends|probably|hopefully|i'?ll try|trying to|shayad)\b/;
 const ATTEND =
-  /\b(yes|yeah|yep|yup|sure|definitely|absolutely|of course|count (me|us) in|(i|we)('?ll| will| am| are|'m|'re)? (be )?(coming|attending|joining|there)|will be there|see you|happy to (come|join|attend)|accept|confirm(ed)?|i'?m in|we'?re in|i'?ll come|we'?ll come|i will come|will attend|will come|coming)\b/;
-const ALONE = /\b(alone|just me|only me|myself|by myself|solo|on my own|no one else|nobody else|not bringing anyone|no plus[- ]?one|just one)\b/;
-const COMPANION =
-  /\b(my|our)\s+(wife|husband|spouse|partner|fianc[eé]e?|girlfriend|boyfriend|friend|colleague|mom|mum|mother|dad|father|son|daughter|brother|sister|boss|assistant|guest|plus[- ]?one|mother[- ]in[- ]law|father[- ]in[- ]law)\b|\bplus[- ]?one\b|\+\s?1\b/g;
-const FAMILY_VAGUE = /\b(family|kids|children|folks|the gang|my people|others|some friends|few friends)\b/;
+  /\b(yes|yeah|yep|yup|yess+|sure|surely|definitely|absolutely|of course|count (me|us) in|(i|we)('?ll| will| am| are|'m|'re)? (be )?(coming|attending|joining|there)|will be there|see you (there|then)|happy to (come|join|attend)|(love|glad|delighted|pleased) to (come|join|attend|be there)|looking forward|accept(ed)?|confirm(ed|ing)?|i'?m in|we'?re in|(i|we)'?ll come|(i|we) will come|will attend|will come|will join|coming|attending|haan|ha+n ji|ji haan|aaunga|aaungi|aayenge|aaenge|aa raha|aa rahi|aa rahe|zaroor|pakka)\b/;
+const SUBSTITUTE = /\b(instead( of me)?|on my behalf|in my place|represent me)\b/;
 
-const DIET: [RegExp, string][] = [
-  [/\bjain\b/, "jain"],
-  [/\bvegan\b/, "vegan"],
-  [/\b(non[- ]?veg(etarian)?)\b/, "non-vegetarian"],
-  [/\b(veg|veggie|vegetarian)\b/, "vegetarian"],
-  [/\b(gluten[- ]?free|coeliac|celiac|no gluten)\b/, "gluten-free"],
-  [/\b(halal)\b/, "halal"],
-  [/\b(kosher)\b/, "kosher"],
-  [/\b(nut[- ]?free|nut allergy|allergic to (pea)?nuts|no nuts|peanut allergy)\b/, "nut allergy"],
-  [/\b(lactose|dairy[- ]?free|no dairy)\b/, "dairy-free"],
-  [/\b(eggetarian)\b/, "eggetarian"],
-  [/\b(diabetic|sugar[- ]?free)\b/, "diabetic"],
+// Someone else withdrawing: "my husband can't come anymore" — an update, not the guest declining.
+const WITHDRAW = /\b(my|our|meri|mere|mera)\s+([a-z]+(?:[- ]in[- ]law)?)\s+(can'?t|cannot|can not|won'?t|will not|is not|isn'?t|is unable to|no longer|won'?t be able to)\b[^.,;!]*/g;
+
+// ---------- party size ----------
+const REL_ONE =
+  "wife|husband|spouse|partner|fianc[eé]e?|girlfriend|boyfriend|friend|colleague|coworker|co-worker|mom|mum|mother|dad|father|son|daughter|brother|sister|boss|assistant|guest|companion|plus[- ]?one|patni|pati|biwi|beta|beti|mother[- ]in[- ]law|father[- ]in[- ]law|sister[- ]in[- ]law|brother[- ]in[- ]law";
+const REL_ONE_RE = new RegExp(`\\b(my|our|meri|mere|mera|with|and|a|one)\\s+(${REL_ONE})\\b`, "g");
+const PARENTS = /\b(my|our|with)\s+(parents|in[- ]laws)\b/;
+const GROUP_WORDS = "guests?|others?|people|persons|friends|colleagues|coworkers|kids|children|child|sons|daughters|family members|members|adults";
+const VAGUE = /\b(family|kids|children|folks|the gang|my people|others|some friends|few friends|a few|someone|somebody|parivar)\b/;
+
+function totalStated(t: string): number | null {
+  const pats = [
+    new RegExp(`\\b(?:party of|total(?: of)?|table for|in all|altogether)\\s+${N}\\b`),
+    new RegExp(`\\b(?:we(?:'ll| will)? be|we are|we're|there will be|there'll be)\\s+${N}\\b(?!\\s*(?:more|extra))`),
+    new RegExp(`\\b${N}\\s+(?:of us|people|persons|pax|in total|attendees|seats|adults)\\b(?!\\s*(?:more|extra))`),
+    /\b(both of us|the two of us|hum dono|us two|we two)\b/,
+  ];
+  for (const re of pats) {
+    const m = t.match(re);
+    if (m) return m[1] && num(m[1]) ? num(m[1]) : 2;
+  }
+  return null;
+}
+
+/** Total seats including the guest, or null if it can't be known for sure. */
+function partySize(t: string): number | null {
+  const total = totalStated(t);
+  if (total !== null) return total;
+  if (/\b(alone|just me|only me|myself|by myself|solo|on my own|no one else|nobody else|not bringing anyone|no plus[- ]?one|just one|akela|akeli)\b/.test(t)) return 1;
+  let extra = 0;
+  let counted = false;
+  // "+2", "bringing 3 guests", "me and 3 colleagues", "with 2 kids"
+  const plus = t.match(/\+\s?(\d{1,2})\b/);
+  if (plus) (extra += Number(plus[1])), (counted = true);
+  for (const m of t.matchAll(new RegExp(`\\b(?:bring(?:ing)?|with|plus|and|along with|my|our)\\s+${N}\\s+(?:more\\s+)?(?:${GROUP_WORDS})\\b`, "g"))) {
+    extra += num(m[1]) ?? 0;
+    counted = true;
+  }
+  const rest = t.replace(new RegExp(`\\b${N}\\s+(?:more\\s+)?(?:${GROUP_WORDS})\\b`, "g"), " ");
+  // Named single companions: "my wife", "with a friend", "meri patni"
+  const seen = new Set<number>();
+  for (const m of rest.matchAll(REL_ONE_RE)) {
+    const at = (m.index ?? 0) + m[0].length; // de-duplicate "with my wife"
+    if (seen.has(at)) continue;
+    seen.add(at);
+    extra += 1;
+    counted = true;
+  }
+  if (PARENTS.test(rest)) (extra += 2), (counted = true);
+  if (/\bmy partner and i\b|\bme and my\b/.test(t) && !counted) (extra += 1), (counted = true);
+  if (!counted && VAGUE.test(rest)) return null; // "coming with my family" — size unknown
+  if (!counted && /\b(we|us|our|hum)\b/.test(t)) return null; // "we'll be there" — how many?
+  return 1 + extra;
+}
+
+// ---------- dietary ----------
+const DIET: [string, string][] = [
+  ["jain", "jain"],
+  ["vegan", "vegan"],
+  ["non[- ]?veg(?:etarian)?", "non-vegetarian"],
+  ["veg|veggie|vegetarian|shakahari", "vegetarian"],
+  ["gluten[- ]?free|coeliac|celiac|no gluten", "gluten-free"],
+  ["halal", "halal"],
+  ["kosher", "kosher"],
+  ["nut[- ]?free|nut allergy|allergic to (?:pea)?nuts|no nuts|peanut allergy", "nut allergy"],
+  ["lactose(?:[- ]intolerant|[- ]free)?|dairy[- ]?free|no dairy", "dairy-free"],
+  ["eggetarian", "eggetarian"],
+  ["diabetic|sugar[- ]?free", "diabetic"],
+  ["pescatarian|pescetarian", "pescatarian"],
+  ["no onion(?:,? (?:and |no )?garlic| garlic)|satvik|sattvic", "no onion-garlic"],
+  ["shellfish allergy|allergic to shellfish|seafood allergy", "shellfish allergy"],
 ];
 
 function dietary(t: string, party: number | null): DietaryCount[] {
   const found: DietaryCount[] = [];
-  let rest = t;
-  for (const [re, label] of DIET) {
-    if (label === "vegetarian" && /non[- ]?veg/.test(rest)) rest = rest.replace(/non[- ]?veg(etarian)?/g, " ");
+  let rest = t.replace(/\bno (dietary|food|special) (requirements?|restrictions?|preferences?|needs?)\b/g, " ");
+  for (const [src, label] of DIET) {
+    const re = new RegExp(`\\b(?:${src})\\b`);
     if (!re.test(rest)) continue;
-    const all = new RegExp(`\\b(all|both|everyone|everybody|all of us|we('re| are) all)\\b[^.]{0,30}${re.source}|${re.source}[^.]{0,20}\\b(for (all|both|everyone|the whole (family|group)))\\b`).test(rest);
-    const counted = rest.match(new RegExp(`\\b(\\d+|one|two|three|four|five|six)\\s+${re.source}`));
-    const n = all && party ? party : counted ? (num(counted[1]!) ?? 1) : 1;
+    const all = new RegExp(`\\b(all|both|everyone|everybody|dono|sab|sabhi)\\b[^.;]{0,25}\\b(?:${src})\\b|\\b(?:${src})\\b[^.;]{0,25}\\b(for (all|both|everyone|the whole (family|group))|for us all|for both of us)\\b`).test(rest);
+    const counted = rest.match(new RegExp(`\\b${N}\\s+(?:${src})\\b`));
+    const n = counted ? (num(counted[1]) ?? 1) : all && party ? party : 1;
     found.push({ label, count: n });
+    rest = rest.replace(new RegExp(`\\b(?:${N}\\s+)?(?:${src})\\b`, "g"), " "); // don't let "veg" match inside the removed "non-veg"
   }
   return found;
 }
 
-function partySize(t: string): number | null {
-  // explicit totals: "party of 3", "3 of us", "we are 4", "total 3", "for 2 people"
-  const total = t.match(/\b(?:party of|total(?: of)?|we(?:'re| are)|for|table for)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*(?:more|extra|others|guests|people more))/) ??
-    t.match(/\b(\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:of us|people(?! more)|persons|pax|in total|attendees|seats)\b/);
-  if (total) return num(total[1]!);
-  if (ALONE.test(t)) return 1;
-  let extra = 0;
-  // "bringing 2 guests", "+2", "with three others"
-  const more = t.match(/(?:\+\s?(\d+))|\b(?:bring(?:ing)?|with|plus)\s+(\d+|one|two|three|four|five|six)\s+(?:guests?|others?|people|friends|more|colleagues|kids|children|sons|daughters)\b/);
-  if (more) extra += num(more[1] ?? more[2]!) ?? 0;
-  else extra += (t.match(COMPANION) ?? []).length;
-  // "two kids" alongside a named companion: "my husband and two kids"
-  const kids = t.match(/\b(\d+|one|two|three|four|five)\s+(kids|children|sons|daughters)\b/);
-  if (kids && !more) extra += num(kids[1]!) ?? 0;
-  if (extra === 0 && FAMILY_VAGUE.test(t)) return null; // "coming with my family" — size unknown
-  if (/\b(we|us|our)\b/.test(t) && extra === 0) return null; // "we'll be there" — how many?
-  return 1 + extra;
+export interface RulesContext {
+  state: string;
+  partySize: number | null;
 }
 
-export function rulesInterpret(raw: string): Interpretation {
-  const t = raw.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+export function rulesInterpret(raw: string, ctx?: RulesContext): Interpretation {
+  const t = raw.toLowerCase().replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
   const base = { evidence: raw.slice(0, 200), engine: "rules" as const };
-  if (!t) return { intent: "UNCLEAR", partySize: null, dietary: [], ...base };
+  const out = (intent: Interpretation["intent"], party: number | null, text = t): Interpretation => ({
+    intent,
+    partySize: intent === "ATTENDING" ? party : null,
+    dietary: dietary(text, party),
+    ...base,
+  });
+  if (!t) return out("UNCLEAR", null);
   if (OPT_OUT.test(t)) return { intent: "OPT_OUT", partySize: null, dietary: [], ...base };
-  // A companion who can't come is an update, not the guest declining.
-  const companionCant = /\b(my|our)\s+\w+(-in-law)?\s+(can'?t|cannot|won'?t|will not|is not|isn'?t)\b/.test(t);
-  if (DECLINE.test(t) && !companionCant && !ATTEND.test(t.replace(DECLINE, ""))) return { intent: "DECLINED", partySize: null, dietary: [], ...base };
-  if (companionCant || MAYBE.test(t)) return { intent: "UNCLEAR", partySize: null, dietary: dietary(t, null), ...base };
-  if (ATTEND.test(t) || ALONE.test(t) || t.match(COMPANION)) {
-    const p = partySize(t);
-    return { intent: "ATTENDING", partySize: p, dietary: dietary(t, p), ...base };
+  if (SUBSTITUTE.test(t)) return out("UNCLEAR", null);
+
+  // Strip "my X can't come…" clauses; they reduce the party but are not the guest declining.
+  let withdrawn = 0;
+  const body = t.replace(WITHDRAW, () => (withdrawn++, " ")).replace(/\s+/g, " ").trim();
+
+  if (DECLINE.test(body)) {
+    const remainder = body.replace(new RegExp(DECLINE.source, "g"), " ");
+    // "No, sorry. See you next time" stays a decline; "can't stay long but yes, coming" doesn't.
+    if (!ATTEND.test(remainder)) return { intent: "DECLINED", partySize: null, dietary: [], ...base };
   }
-  return { intent: "UNCLEAR", partySize: null, dietary: dietary(t, null), ...base };
+  if (MAYBE.test(body)) return out("UNCLEAR", null, body);
+
+  const total = totalStated(body);
+  const attendSignal = ATTEND.test(body) || total !== null || REL_ONE_RE.test(body) || /\b(alone|just me)\b/.test(body);
+  REL_ONE_RE.lastIndex = 0;
+
+  if (withdrawn > 0 && !attendSignal) {
+    // Pure update ("my husband can't come anymore"): computable only if we know the current party.
+    if (ctx?.state === "ATTENDING" && ctx.partySize && ctx.partySize > withdrawn)
+      return out("ATTENDING", ctx.partySize - withdrawn, body);
+    return out("UNCLEAR", null, body);
+  }
+  if (attendSignal) return out("ATTENDING", partySize(body), body);
+  return out("UNCLEAR", null, body);
 }

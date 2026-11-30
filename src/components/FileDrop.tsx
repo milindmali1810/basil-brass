@@ -2,6 +2,28 @@
 import { FileSpreadsheet, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 
+/** Fetch a bundled sample workbook as a File (synthetic .test addresses — never delivered). */
+export async function loadSample(name: string): Promise<File> {
+  const res = await fetch(`/samples/${name}`);
+  if (!res.ok) throw new Error("Sample not available");
+  return new File([await res.blob()], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+export function SampleButtons({ onFile, disabled }: { onFile: (f: File) => void; disabled?: boolean }) {
+  const pick = (name: string) => loadSample(name).then(onFile).catch(() => undefined);
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      No file handy?
+      <button type="button" disabled={disabled} onClick={() => pick("valid-demo-6min.xlsx")} className="cursor-pointer font-semibold text-basil-700 underline underline-offset-2 hover:text-basil-900">
+        Use the 6-minute demo list
+      </button>
+      <button type="button" disabled={disabled} onClick={() => pick("invalid-guest-missing-email.xlsx")} className="cursor-pointer font-semibold text-basil-700 underline underline-offset-2 hover:text-basil-900">
+        Try a broken file
+      </button>
+    </p>
+  );
+}
+
 export function FileDrop({ file, onFile, id }: { file: File | null; onFile: (f: File | null) => void; id: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);

@@ -95,12 +95,14 @@ Any status read also runs an idempotent tick, so the event progresses even if a 
 - **Deadline rule:** a reply counts if the mailbox received it at or before the deadline. The window closes 60 s after the deadline so those replies can be fetched.
 - **Undeliverable test addresses** (`example.com`, `*.test`, `*.invalid`, …) can never receive mail. They are processed normally, and their emails are recorded and shown, but not sent.
 - **Email delivery status** is tracked honestly: `SENT` means accepted by Gmail SMTP, not "read by guest".
+- **Reading replies:** an LLM via AI Gateway reads each reply into a strict, validated schema. If the model is unavailable, a deterministic rules reader takes over. The rules reader is tested on a 100-phrase corpus covering numbers and "+2", "me and my partner", declines like "out of town", opt-outs, Hinglish, and updates such as "my husband can't come anymore". It uses the guest's current RSVP for updates. Anything uncertain gets one clarification email, never a guess.
+- **No file handy?** The upload form and the simulator have one-click buttons for a bundled 6-minute demo list and a deliberately broken file.
 
 ## 5. API (for automated testing)
 
 | Method & path | Purpose |
 |---|---|
-| `POST /api/simulate` | multipart: `file` and optional `replies` = JSON `[{guestId, text, atMinute}]`. Runs the **whole event instantly on a simulated clock** (same engine) and returns `report`, `finalReport{subject,body}`, `guests[]`, and every `emails[]` and `replies[]`. Nothing is sent. |
+| `POST /api/simulate` | multipart: `file` and optional `replies` = JSON `[{guestId, text, atMinute}]`, **or** JSON body `{"workbook": "<base64 .xlsx>", "replies": [...]}`. Runs the **whole event instantly on a simulated clock** (same engine) and returns `report`, `finalReport{subject,body}`, `guests[]`, and every `emails[]` and `replies[]`. Nothing is sent. |
 | `POST /api/events` | multipart `file` → `201 {id, links}` (live event started) or `422 {error:{code:"INVALID_WORKBOOK", details[], hostNotification}}` |
 | `GET /api/events/{id}` | live state: guests, emails with delivery status, replies with their interpretation, audit trail, report |
 | `GET /api/events/{id}/report` | `text/plain` final report (`409` while the window is open) |

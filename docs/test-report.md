@@ -2,13 +2,14 @@
 
 Status legend: **PASS** (executed, evidence below) · **BLOCKED** (dependency missing) · **NOT RUN**
 
-## 1. Automated suite (`npm test`, Vitest 5) — 78/78 PASS
+## 1. Automated suite (`npm test`, Vitest 5) — 156/156 PASS (+1 opt-in live AI eval)
 
 | Suite | Tests | Covers |
 |---|---|---|
 | `tests/workbook.test.ts` | 20 | Official template parses exactly. Unseen shapes: header case/order, unicode, whitespace, hyperlink/`mailto:` cells, numbers as text, formula cached results, blank rows. Exceptions T01–T04: missing sheets, empty list, missing/invalid email, duplicate IDs, missing host, bad capacity/gap/window, bad VIP, missing columns, garbage bytes, >500 guests. |
 | `tests/engine.test.ts` | 36 | T05–T23: reminders (max 2, timing, stop on reply, reply at the same minute), clarification limit, opt-out/decline suppression, changed RSVPs, deadline edge cases, duplicate message, idempotent close, grace period. Capacity K1–K6: VIP last, greedy, exact fit, plus-one overflow, more VIPs than seats, tie-break. **Property test: 500 random scenarios, capacity never exceeded, parties never split.** Escalations; exact report text; subject prefix; host/guest-only recipients (no caterer). |
 | `tests/interpret.test.ts` | 22 | Rules interpreter on every PDF phrase plus common replies; quote stripping (Gmail/Outlook); auto-reply/bounce detection. |
+| `tests/interpret-corpus.test.ts` | 78 | Broad reply corpus, written before the rules were extended: 15 ways to say yes, 16 party-size forms, 14 declines, 5 opt-outs, 11 unclear/edge cases (incl. substitute guest), 9 dietary combinations, Hinglish, and context-aware RSVP updates. |
 | `tests/ai-eval.test.ts` | 1 (opt-in) | Live LLM eval, 22 labelled replies including prompt injection and Hinglish. **BLOCKED**: AI Gateway needs a card on file (see §4). |
 
 Expected outcomes for the engine tests were written by an independent reviewer subagent in Phase 0, before the implementation existed.

@@ -109,5 +109,5 @@ export async function interpretReply(
       console.error("[interpret] AI failed, using rules:", e.message?.slice(0, 200));
     }
   }
-  return rulesInterpret(text);
+  return rulesInterpret(text, ctx);
 }

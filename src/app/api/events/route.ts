@@ -15,6 +15,10 @@ export const maxDuration = 60;
 
 const UPLOADS_PER_HOUR = 20;
 
+export function GET() {
+  return apiError(405, "METHOD_NOT_ALLOWED", 'Use POST with multipart/form-data and a "file" field containing the .xlsx guest list.');
+}
+
 export async function POST(req: Request) {
   try {
     const up = await readUpload(req);

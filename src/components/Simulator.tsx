@@ -1,7 +1,7 @@
 "use client";
 import { Loader2, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { FileDrop } from "./FileDrop";
+import { FileDrop, SampleButtons } from "./FileDrop";
 import { Badge, btnPrimary, btnSecondary, Card, CardHeader, StatusBadge, ValidationErrors, type ApiIssue } from "./ui";
 
 interface Row {
@@ -21,11 +21,13 @@ interface SimResult {
   replies: { atMinute: number; guestId: string; text: string; outcome: string; interpretation: { engine: string; intent: string; partySize: number | null } | null }[];
 }
 
+// Timed for the 6-minute demo list (capacity 5, G001 and G004 are VIPs).
 const EXAMPLE: Row[] = [
-  { guestId: "G001", atMinute: 3, text: "Yes, I'll bring my wife. I'm vegetarian and she's Jain." },
-  { guestId: "G002", atMinute: 8, text: "Maybe, let me check" },
-  { guestId: "G002", atMinute: 20, text: "Sorry, can't make it after all" },
-  { guestId: "G003", atMinute: 25, text: "Coming alone, Jain food please" },
+  { guestId: "G001", atMinute: 1, text: "Yes, I'll bring my wife. I'm vegetarian and she's Jain." },
+  { guestId: "G002", atMinute: 1, text: "Maybe, let me check" },
+  { guestId: "G003", atMinute: 2, text: "Please stop emailing me" },
+  { guestId: "G002", atMinute: 3, text: "Coming with my husband and two kids" },
+  { guestId: "G005", atMinute: 4, text: "Coming alone, Jain food please" },
 ];
 
 export function Simulator() {
@@ -61,7 +63,10 @@ export function Simulator() {
     <div className="mt-8 space-y-6">
       <Card>
         <form onSubmit={run} className="grid gap-6 p-5 lg:grid-cols-[320px_1fr]">
-          <FileDrop id="sim-file" file={file} onFile={(f) => (setFile(f), setError(null))} />
+          <div>
+            <FileDrop id="sim-file" file={file} onFile={(f) => (setFile(f), setError(null))} />
+            <SampleButtons disabled={busy} onFile={(f) => (setFile(f), setError(null))} />
+          </div>
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium text-ink">Scripted guest replies</legend>
             <div className="space-y-2">
@@ -106,21 +111,21 @@ export function Simulator() {
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase text-muted">
                     <tr>
-                      <th className="py-1.5">Guest</th>
-                      <th className="py-1.5">Final</th>
-                      <th className="py-1.5 text-right">Seats</th>
-                      <th className="py-1.5">Why</th>
+                      <th className="px-2 py-1.5">Guest</th>
+                      <th className="px-2 py-1.5">Final</th>
+                      <th className="px-2 py-1.5 text-right">Seats</th>
+                      <th className="px-2 py-1.5">Why</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {result.guests.map((g) => (
                       <tr key={g.guestId} className="align-top">
-                        <td className="py-2 font-mono text-xs">
+                        <td className="px-2 py-2 font-mono text-xs">
                           {g.guestId} {g.vip && <Badge tone="brass">VIP</Badge>}
                         </td>
-                        <td className="py-2"><StatusBadge value={g.finalStatus} /></td>
-                        <td className="py-2 text-right font-semibold">{g.seats}</td>
-                        <td className="py-2 text-xs text-muted">{g.note ?? `${g.remindersSent} reminder(s), no reply`}</td>
+                        <td className="px-2 py-2"><StatusBadge value={g.finalStatus} /></td>
+                        <td className="px-2 py-2 text-right font-semibold tabular-nums">{g.seats}</td>
+                        <td className="px-2 py-2 text-xs text-muted">{g.note ?? `${g.remindersSent} reminder(s), no reply`}</td>
                       </tr>
                     ))}
                   </tbody>
