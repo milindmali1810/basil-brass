@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.env
+.env.*
+!.env.example
+.workflow-data/
+src/app/.well-known/workflow/
+# never commit real guest lists
+uploads/
+*.local.xlsx
+/.swc
