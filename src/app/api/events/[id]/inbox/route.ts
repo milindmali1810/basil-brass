@@ -17,11 +17,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!mailConfigured()) return apiError(409, "EMAIL_OFF", "Email is not configured, so there is no inbox to check.");
   try {
     const s = row.state;
-    const { candidates } = await fetchReplies(matchContextFor(s), 0, new Date(s.startedAt));
+    const { candidates, mailbox } = await fetchReplies(matchContextFor(s), { lastUid: 0 }, new Date(s.startedAt));
     return NextResponse.json({
       ok: true,
       eventId: s.event.eventId,
       window: { startedAt: s.startedAt, closesAt: s.closesAt },
+      mailbox,
       recordedReplies: s.replies.length,
       candidates: candidates.map((c) => ({
         date: c.date,

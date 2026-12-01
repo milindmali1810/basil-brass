@@ -140,14 +140,25 @@ function headerValue(raw: Buffer | undefined, name: string): string {
  * replies from this event's guests (see reply-match.ts), and download only those. Also returns every
  * candidate that mentions the event, with the reason it was or wasn't matched (for diagnostics).
  */
+/** Gmail's "All Mail" (found by its special-use flag, so localised names work); falls back to INBOX.
+ *  All Mail is needed because a reply you send to your own address from Gmail is filed under
+ *  Sent/All Mail, never INBOX — and archived guest replies leave INBOX too. */
+async function allMailPath(client: ImapFlow): Promise<string> {
+  const boxes = await client.list();
+  return boxes.find((b) => b.specialUse === String.raw`\All`)?.path ?? "INBOX";
+}
+
 export async function fetchReplies(
   ctx: MatchContext,
-  afterUid: number,
+  cursor: { mailbox?: string; lastUid: number },
   since: Date,
-): Promise<{ messages: InboundMessage[]; maxUid: number; candidates: InboxCandidate[] }> {
+): Promise<{ messages: InboundMessage[]; maxUid: number; mailbox: string; candidates: InboxCandidate[] }> {
   const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user: user(), pass: pass() }, logger: false });
   await client.connect();
-  const lock = await client.getMailboxLock("INBOX");
+  const mailbox = await allMailPath(client);
+  const lock = await client.getMailboxLock(mailbox);
+  // UIDs are per-mailbox: a cursor saved for another mailbox is meaningless here.
+  const afterUid = cursor.mailbox === mailbox ? cursor.lastUid : 0;
   const messages: InboundMessage[] = [];
   const candidates: InboxCandidate[] = [];
   let maxUid = afterUid;
@@ -155,7 +166,7 @@ export async function fetchReplies(
     // IMAP SINCE is day-granular; only envelopes + threading headers are fetched for matching.
     const query = afterUid > 0 ? { uid: `${afterUid + 1}:*` } : { since: new Date(since.getTime() - 86_400_000) };
     const uids = ((await client.search(query, { uid: true })) || []).filter((u) => u > afterUid);
-    if (!uids.length) return { messages, maxUid, candidates };
+    if (!uids.length) return { messages, maxUid, mailbox, candidates };
     const heads = await client.fetchAll(uids, { uid: true, envelope: true, internalDate: true, headers: ["references", "delivered-to"] }, { uid: true });
     const wanted: { uid: number; guestId: string; by: MatchBy }[] = [];
     for (const m of heads) {
@@ -205,7 +216,7 @@ export async function fetchReplies(
     lock.release();
     await client.logout().catch(() => undefined);
   }
-  return { messages, maxUid, candidates };
+  return { messages, maxUid, mailbox, candidates };
 }
 
 /** The address emails are sent from (used to recognise the organiser's own test replies). */

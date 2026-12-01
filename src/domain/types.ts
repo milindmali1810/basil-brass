@@ -126,5 +126,5 @@ export interface EventState {
   report: string | null;
   warnings: string[];
   mode: "live" | "simulation";
-  inbox: { lastUid: number; lastPollAt: string | null; lastError: string | null };
+  inbox: { lastUid: number; lastPollAt: string | null; lastError: string | null; mailbox?: string };
 }

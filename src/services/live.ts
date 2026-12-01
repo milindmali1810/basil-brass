@@ -77,10 +77,10 @@ export const matchContextFor = (s: EventState): MatchContext => ({
   guests: s.guests.map((g) => ({ guestId: g.guestId, email: g.email, token: g.token })),
 });
 
-async function pollInbox(s: EventState): Promise<{ inbound: Inbound[]; lastUid: number; error: string | null }> {
-  if (!mailConfigured() || s.status !== "OPEN") return { inbound: [], lastUid: s.inbox.lastUid, error: null };
+async function pollInbox(s: EventState): Promise<{ inbound: Inbound[]; lastUid: number; mailbox?: string; error: string | null }> {
+  if (!mailConfigured() || s.status !== "OPEN") return { inbound: [], lastUid: s.inbox.lastUid, mailbox: s.inbox.mailbox, error: null };
   try {
-    const { messages, maxUid } = await fetchReplies(matchContextFor(s), s.inbox.lastUid, new Date(s.startedAt));
+    const { messages, maxUid, mailbox } = await fetchReplies(matchContextFor(s), { mailbox: s.inbox.mailbox, lastUid: s.inbox.lastUid }, new Date(s.startedAt));
     const seen = new Set(s.replies.map((r) => r.messageId));
     const inbound: Inbound[] = [];
     for (const m of messages.sort((a, b) => a.receivedAt.getTime() - b.receivedAt.getTime())) {
@@ -89,10 +89,10 @@ async function pollInbox(s: EventState): Promise<{ inbound: Inbound[]; lastUid: 
       const interp = await interpretReply(m.text, { state: g.state, partySize: g.partySize }, { subject: m.subject, headers: m.headers, from: m.from });
       inbound.push({ messageId: m.messageId, guestId: g.guestId, text: m.text, receivedAt: m.receivedAt, interp, source: "email" });
     }
-    return { inbound, lastUid: maxUid, error: null };
+    return { inbound, lastUid: maxUid, mailbox, error: null };
   } catch (err) {
     console.error("[inbox] poll failed:", (err as Error).message);
-    return { inbound: [], lastUid: s.inbox.lastUid, error: (err as Error).message.slice(0, 200) };
+    return { inbound: [], lastUid: s.inbox.lastUid, mailbox: s.inbox.mailbox, error: (err as Error).message.slice(0, 200) };
   }
 }
 
@@ -118,7 +118,13 @@ export async function tick(id: string, opts: { pollInbox?: boolean; extra?: Inbo
 
   const saved = await mutate(id, (s) => {
     const now = new Date();
-    if (polled) s.inbox = { lastUid: Math.max(s.inbox.lastUid, polled.lastUid), lastPollAt: now.toISOString(), lastError: polled.error };
+    if (polled)
+      s.inbox = {
+        lastUid: polled.mailbox === s.inbox.mailbox ? Math.max(s.inbox.lastUid, polled.lastUid) : polled.lastUid,
+        lastPollAt: now.toISOString(),
+        lastError: polled.error,
+        mailbox: polled.mailbox,
+      };
     // Advance reminders up to each reply's time first, so ordering is faithful.
     for (const m of inbound) {
       if (m.receivedAt.getTime() <= Date.parse(s.closesAt)) advance(s, new Date(Math.min(m.receivedAt.getTime(), now.getTime()) - 1), replyAddressFor, GRACE_MS);
