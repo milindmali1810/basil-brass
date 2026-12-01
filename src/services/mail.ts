@@ -6,6 +6,7 @@ import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import type { DeliveryStatus, EventState, OutboxEmail } from "@/domain/types";
 import { getStore } from "./store";
+import { matchReply, messageIdPart, type HeadInfo, type MatchBy, type MatchContext, type MatchResult } from "./reply-match";
 
 const user = () => process.env.GMAIL_USER?.trim() ?? "";
 const pass = () => (process.env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, "");
@@ -74,7 +75,7 @@ export async function deliver(ctx: DeliveryContext, e: OutboxEmail): Promise<Del
       subject: e.subject,
       text: e.body,
       replyTo: e.replyTo ?? undefined,
-      messageId: `<${ctx.id}.${e.id.replace(/[^A-Za-z0-9.-]/g, "-")}@basil-brass.app>`,
+      messageId: `<${ctx.id}.${messageIdPart(e.id)}@basil-brass.app>`,
       headers: { "X-BB-Event": ctx.eventId, "X-Auto-Response-Suppress": "OOF, AutoReply" },
     });
     return { status: "SENT", detail: `Accepted by Gmail SMTP (${info.response?.slice(0, 60) ?? "ok"})`, sentAt: now };
@@ -109,7 +110,8 @@ export async function checkMailLogin(): Promise<{ smtp: string; imap: string }> 
 export interface InboundMessage {
   uid: number;
   messageId: string;
-  token: string;
+  guestId: string;
+  matchedBy: MatchBy;
   from: string;
   subject: string;
   text: string;
@@ -117,28 +119,68 @@ export interface InboundMessage {
   headers: Record<string, string>;
 }
 
+export interface InboxCandidate {
+  uid: number;
+  date: string | null;
+  from: string;
+  to: string[];
+  subject: string;
+  result: MatchResult;
+}
+
+function headerValue(raw: Buffer | undefined, name: string): string {
+  if (!raw) return "";
+  const unfolded = raw.toString("utf8").replace(/\r?\n[ \t]+/g, " ");
+  const m = unfolded.match(new RegExp(`^${name}:[ \\t]*(.*)$`, "im"));
+  return m?.[1]?.trim() ?? "";
+}
+
 /**
- * Fetch replies addressed to any of `tokens` (via +bb-<token>), newer than `afterUid`
- * (or since `since` on the first poll). Returns the messages and the highest UID seen.
+ * Fetch inbox messages newer than `afterUid` (or since `since` on the first poll), decide which are
+ * replies from this event's guests (see reply-match.ts), and download only those. Also returns every
+ * candidate that mentions the event, with the reason it was or wasn't matched (for diagnostics).
  */
-export async function fetchReplies(tokens: Set<string>, afterUid: number, since: Date): Promise<{ messages: InboundMessage[]; maxUid: number }> {
+export async function fetchReplies(
+  ctx: MatchContext,
+  afterUid: number,
+  since: Date,
+): Promise<{ messages: InboundMessage[]; maxUid: number; candidates: InboxCandidate[] }> {
   const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user: user(), pass: pass() }, logger: false });
   await client.connect();
   const lock = await client.getMailboxLock("INBOX");
   const messages: InboundMessage[] = [];
+  const candidates: InboxCandidate[] = [];
   let maxUid = afterUid;
   try {
-    // IMAP SINCE is day-granular; envelopes only are fetched, then filtered by +bb-<token>.
+    // IMAP SINCE is day-granular; only envelopes + threading headers are fetched for matching.
     const query = afterUid > 0 ? { uid: `${afterUid + 1}:*` } : { since: new Date(since.getTime() - 86_400_000) };
     const uids = ((await client.search(query, { uid: true })) || []).filter((u) => u > afterUid);
-    if (!uids.length) return { messages, maxUid };
-    const heads = await client.fetchAll(uids, { uid: true, envelope: true }, { uid: true });
-    const wanted: { uid: number; token: string }[] = [];
+    if (!uids.length) return { messages, maxUid, candidates };
+    const heads = await client.fetchAll(uids, { uid: true, envelope: true, internalDate: true, headers: ["references", "delivered-to"] }, { uid: true });
+    const wanted: { uid: number; guestId: string; by: MatchBy }[] = [];
     for (const m of heads) {
       maxUid = Math.max(maxUid, m.uid);
-      const addrs = [...(m.envelope?.to ?? []), ...(m.envelope?.cc ?? [])].map((a) => (a.address ?? "").toLowerCase());
-      const token = addrs.map((a) => a.match(/\+bb-([a-z0-9]+)@/)?.[1]).find((t) => t && tokens.has(t));
-      if (token) wanted.push({ uid: m.uid, token });
+      const env = m.envelope;
+      const addr = (list?: { address?: string }[]) => (list ?? []).map((a) => (a.address ?? "").toLowerCase()).filter(Boolean);
+      const head: HeadInfo = {
+        messageId: env?.messageId ?? "",
+        from: addr(env?.from)[0] ?? "",
+        to: [...addr(env?.to), ...addr(env?.cc), headerValue(m.headers, "delivered-to").toLowerCase()].filter(Boolean),
+        subject: env?.subject ?? "",
+        inReplyTo: env?.inReplyTo ?? "",
+        references: headerValue(m.headers, "references"),
+      };
+      const result = matchReply(head, ctx);
+      if (result.guestId) wanted.push({ uid: m.uid, guestId: result.guestId, by: result.by });
+      if (result.guestId || head.subject.includes(`[${ctx.eventId}]`))
+        candidates.push({
+          uid: m.uid,
+          date: m.internalDate ? new Date(m.internalDate).toISOString() : null,
+          from: head.from,
+          to: head.to,
+          subject: head.subject,
+          result,
+        });
     }
     for (const w of wanted) {
       const msg = await client.fetchOne(String(w.uid), { source: true, internalDate: true }, { uid: true });
@@ -150,7 +192,8 @@ export async function fetchReplies(tokens: Set<string>, afterUid: number, since:
       messages.push({
         uid: w.uid,
         messageId: parsed.messageId ?? `uid-${w.uid}`,
-        token: w.token,
+        guestId: w.guestId,
+        matchedBy: w.by,
         from: parsed.from?.value?.[0]?.address?.toLowerCase() ?? "",
         subject: parsed.subject ?? "",
         text: parsed.text ?? "",
@@ -162,5 +205,8 @@ export async function fetchReplies(tokens: Set<string>, afterUid: number, since:
     lock.release();
     await client.logout().catch(() => undefined);
   }
-  return { messages, maxUid };
+  return { messages, maxUid, candidates };
 }
+
+/** The address emails are sent from (used to recognise the organiser's own test replies). */
+export const senderAddress = () => user().toLowerCase();

@@ -6,7 +6,8 @@ import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { advance, applyReply, createEvent, nextWake } from "@/domain/engine";
 import type { EventInput, EventState, GuestInput, Interpretation } from "@/domain/types";
 import { interpretReply } from "./interpret";
-import { contextFor, deliver, fetchReplies, mailConfigured, replyAddressFor } from "./mail";
+import { contextFor, deliver, fetchReplies, mailConfigured, replyAddressFor, senderAddress } from "./mail";
+import type { MatchContext } from "./reply-match";
 import { getStore, mutate } from "./store";
 
 export const GRACE_MS = 60_000; // replies received before the deadline but fetched slightly later still count
@@ -69,15 +70,21 @@ interface Inbound {
   source: "email" | "simulated";
 }
 
+export const matchContextFor = (s: EventState): MatchContext => ({
+  eventUuid: s.id,
+  eventId: s.event.eventId,
+  self: senderAddress(),
+  guests: s.guests.map((g) => ({ guestId: g.guestId, email: g.email, token: g.token })),
+});
+
 async function pollInbox(s: EventState): Promise<{ inbound: Inbound[]; lastUid: number; error: string | null }> {
   if (!mailConfigured() || s.status !== "OPEN") return { inbound: [], lastUid: s.inbox.lastUid, error: null };
   try {
-    const byToken = new Map(s.guests.map((g) => [g.token, g]));
-    const { messages, maxUid } = await fetchReplies(new Set(byToken.keys()), s.inbox.lastUid, new Date(s.startedAt));
+    const { messages, maxUid } = await fetchReplies(matchContextFor(s), s.inbox.lastUid, new Date(s.startedAt));
     const seen = new Set(s.replies.map((r) => r.messageId));
     const inbound: Inbound[] = [];
     for (const m of messages.sort((a, b) => a.receivedAt.getTime() - b.receivedAt.getTime())) {
-      const g = byToken.get(m.token);
+      const g = s.guests.find((x) => x.guestId === m.guestId);
       if (!g || seen.has(m.messageId)) continue;
       const interp = await interpretReply(m.text, { state: g.state, partySize: g.partySize }, { subject: m.subject, headers: m.headers, from: m.from });
       inbound.push({ messageId: m.messageId, guestId: g.guestId, text: m.text, receivedAt: m.receivedAt, interp, source: "email" });
