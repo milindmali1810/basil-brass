@@ -69,7 +69,7 @@ export function EventDashboard({ id }: { id: string }) {
 
   if (!data)
     return (
-      <div className="mx-auto max-w-6xl px-4 py-20 text-center text-muted">
+      <div className="wrap py-20 text-center text-muted">
         {error ? (
           <div role="alert" className="mx-auto max-w-md rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
             {error} <Link href="/" className="underline">Start a new event</Link>
@@ -85,17 +85,17 @@ export function EventDashboard({ id }: { id: string }) {
   const countdown = `${String(Math.floor(msLeft / 60000)).padStart(2, "0")}:${String(Math.floor((msLeft % 60000) / 1000)).padStart(2, "0")}`;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+    <div className="wrap space-y-6 py-10">
       {/* 1. What event, what state */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono text-sm font-semibold text-brass-600">[{data.event.eventId}]</p>
-          <h1 className="font-display text-3xl font-semibold text-basil-900">{data.event.eventName}</h1>
+          <h1 className="font-display text-4xl font-medium tracking-tight text-ink sm:text-5xl">{data.event.eventName}</h1>
           <p className="mt-1 text-sm text-muted">
             {plural(data.summary.guests, "guest")} invited · venue holds {data.event.venueCapacity} · host {data.event.hostEmail}
           </p>
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3" aria-live="polite">
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3" aria-live="polite">
           {closed ? (
             <>
               <CheckCircle2 className="size-6 text-basil-600" aria-hidden />
@@ -188,8 +188,8 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className={`px-6 py-3 text-sm font-medium ${closed ? "bg-basil-600 text-white" : "bg-basil-50 text-basil-700"}`}>{headline}</div>
-      <div className="grid gap-8 p-6 md:grid-cols-[1.2fr_1fr]">
+      <div className={`px-6 py-3 text-sm font-medium ${closed ? "bg-basil-600 text-cream" : "bg-basil-50 text-basil-700"}`}>{headline}</div>
+      <div className="grid grid-cols-1 gap-8 p-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {/* The number */}
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted">
@@ -302,7 +302,7 @@ function WindowTimeline({ data, now }: { data: PublicEvent; now: number }) {
             const align = i === 0 ? "left-0 text-left" : i === points.length - 1 ? "right-0 text-right" : "left-1/2 -translate-x-1/2 text-center";
             return (
               <div key={p.label} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${pct(p.at)}%` }}>
-                <span className={`block size-4 rounded-full border-2 ${done ? "border-basil-600 bg-basil-600" : "border-line bg-white"}`} />
+                <span className={`block size-4 rounded-full border-2 ${done ? "border-basil-600 bg-basil-600" : "border-line bg-surface"}`} />
                 <span className={`absolute top-5 whitespace-nowrap text-[11px] leading-tight text-muted ${align}`}>
                   <span className={`block font-semibold ${done ? "text-basil-700" : ""}`}>{p.label}</span>
                   {fmt(new Date(p.at).toISOString())}
@@ -336,7 +336,7 @@ function ReportCard({ id, report, data }: { id: string; report: string; data: Pu
         }
       />
       <div className="p-5">
-        <pre className="overflow-x-auto rounded-xl bg-basil-900 p-4 font-mono text-sm leading-relaxed text-basil-50">{report}</pre>
+        <pre className="overflow-x-auto rounded-xl bg-code p-4 font-mono text-sm leading-relaxed text-ink">{report}</pre>
         {escalations.length > 0 && (
           <p className="mt-3 flex items-center gap-2 text-sm text-muted">
             <Crown className="size-4 text-brass-600" aria-hidden /> Separate VIP alerts:{" "}
@@ -458,7 +458,7 @@ function TestingTools({ id, data, onDone }: { id: string; data: PublicEvent; onD
   }
 
   return (
-    <details className="group rounded-2xl border border-dashed border-line bg-white/60">
+    <details className="group rounded-2xl border border-dashed border-line bg-surface/60">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3">
         <span>
           <span className="font-semibold text-ink">Testing tools</span>
@@ -470,7 +470,7 @@ function TestingTools({ id, data, onDone }: { id: string; data: PublicEvent; onD
         <p className="text-sm text-muted">The reply goes through exactly the same reading and rules as an email reply, and is marked as a test.</p>
         <div>
           <label htmlFor="guest" className="mb-1 block text-sm font-medium">Reply as</label>
-          <select id="guest" value={guestId} onChange={(e) => setGuestId(e.target.value)} className="min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm">
+          <select id="guest" value={guestId} onChange={(e) => setGuestId(e.target.value)} className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm">
             {data.guests.map((g) => (
               <option key={g.guestId} value={g.guestId}>
                 {g.name}
@@ -518,7 +518,7 @@ function Activity({ data }: { data: PublicEvent }) {
   const emails = useMemo(() => [...data.outbox].reverse(), [data.outbox]);
   const sent = data.outbox.filter((e) => e.status === "SENT").length;
   return (
-    <details className="group rounded-2xl border border-line bg-white shadow-sm">
+    <details className="group rounded-2xl border border-line bg-surface shadow-sm">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
         <span>
           <span className="font-semibold text-ink">Activity</span>

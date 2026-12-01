@@ -62,7 +62,7 @@ export function Simulator() {
   return (
     <div className="mt-8 space-y-6">
       <Card>
-        <form onSubmit={run} className="grid gap-6 p-5 lg:grid-cols-[320px_1fr]">
+        <form onSubmit={run} className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-[320px_minmax(0,1fr)]">
           <div>
             <FileDrop id="sim-file" file={file} onFile={(f) => (setFile(f), setError(null))} />
             <SampleButtons disabled={busy} onFile={(f) => (setFile(f), setError(null))} />
@@ -71,7 +71,7 @@ export function Simulator() {
             <legend className="mb-1.5 text-sm font-medium text-ink">Scripted guest replies</legend>
             <div className="space-y-2">
               {rows.length > 0 && (
-                <div className="grid grid-cols-[80px_80px_1fr_44px] gap-2 text-xs font-medium text-muted" aria-hidden>
+                <div className="grid grid-cols-[64px_64px_minmax(0,1fr)_44px] sm:grid-cols-[80px_80px_minmax(0,1fr)_44px] gap-2 text-xs font-medium text-muted" aria-hidden>
                   <span>Guest ID</span>
                   <span>Minute</span>
                   <span>Reply in the guest's words</span>
@@ -79,7 +79,7 @@ export function Simulator() {
                 </div>
               )}
               {rows.map((r, i) => (
-                <div key={i} className="grid grid-cols-[80px_80px_1fr_44px] items-center gap-2">
+                <div key={i} className="grid grid-cols-[64px_64px_minmax(0,1fr)_44px] sm:grid-cols-[80px_80px_minmax(0,1fr)_44px] items-center gap-2">
                   <input aria-label={`Reply ${i + 1} guest ID`} value={r.guestId} onChange={(e) => set(i, { guestId: e.target.value })} placeholder="G001" className="min-h-11 rounded-lg border border-line px-2 font-mono text-sm" />
                   <input aria-label={`Reply ${i + 1} minute`} type="number" min={0} value={r.atMinute} onChange={(e) => set(i, { atMinute: Number(e.target.value) })} className="min-h-11 rounded-lg border border-line px-2 text-sm" />
                   <input aria-label={`Reply ${i + 1} text`} value={r.text} onChange={(e) => set(i, { text: e.target.value })} placeholder="Reply in the guest's own words" className="min-h-11 rounded-lg border border-line px-3 text-sm" />
@@ -113,8 +113,8 @@ export function Simulator() {
         <>
           <Card className="border-basil-200">
             <CardHeader title={`[${result.eventId}] Final headcount`} subtitle={`${result.event.eventName} · total ${result.totalHeadcount} of ${result.event.venueCapacity} seats`} />
-            <div className="grid gap-5 p-5 lg:grid-cols-2">
-              <pre className="overflow-x-auto rounded-xl bg-basil-900 p-4 font-mono text-sm leading-relaxed text-basil-50">{result.report}</pre>
+            <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-2">
+              <pre className="overflow-x-auto rounded-xl bg-code p-4 font-mono text-sm leading-relaxed text-ink">{result.report}</pre>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase text-muted">
@@ -154,8 +154,8 @@ export function Simulator() {
                     {item.kind === "email" ? (
                       <details>
                         <summary className="flex cursor-pointer flex-wrap items-center gap-2">
-                          <span className="w-14 font-mono text-xs text-muted">t+{item.t}m</span>
-                          <Badge tone="green">{item.e.kind.replace("_", " ")}</Badge>
+                          <span className="w-14 shrink-0 font-mono text-xs text-muted">t+{item.t}m</span>
+                          <span className="w-32 shrink-0"><Badge tone="green">{item.e.kind.replace("_", " ")}</Badge></span>
                           <span className="font-medium">{item.e.subject}</span>
                           <span className="text-xs text-muted">to {item.e.to}</span>
                         </summary>
@@ -163,8 +163,8 @@ export function Simulator() {
                       </details>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="w-14 font-mono text-xs text-muted">t+{item.t}m</span>
-                        <Badge tone="blue">REPLY {item.r.guestId}</Badge>
+                        <span className="w-14 shrink-0 font-mono text-xs text-muted">t+{item.t}m</span>
+                        <span className="w-32 shrink-0"><Badge tone="blue">REPLY {item.r.guestId}</Badge></span>
                         <span>“{item.r.text}”</span>
                         <span className="text-xs text-muted">
                           → {item.r.interpretation ? `${item.r.interpretation.engine === "ai" ? "AI" : "rules"}: ${item.r.interpretation.intent}${item.r.interpretation.partySize ? ` ×${item.r.interpretation.partySize}` : ""} · ` : ""}

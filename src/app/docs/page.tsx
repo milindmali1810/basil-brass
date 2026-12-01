@@ -5,10 +5,10 @@ export const metadata = { title: "Format & API — Basil & Brass" };
 
 export default function DocsPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="wrap py-12">
       <p className="text-sm font-semibold uppercase tracking-widest text-brass-600">Reference</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold text-basil-900">File format &amp; API</h1>
-      <p className="mt-2 max-w-3xl text-muted">
+      <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink sm:text-5xl">File format &amp; API</h1>
+      <p className="mt-4 max-w-3xl text-lg text-muted">
         What the guest-list workbook must contain, what the host receives at the end, and the JSON API used for automated testing.
       </p>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
@@ -49,7 +49,7 @@ export default function DocsPage() {
           <CardHeader title="Output format" subtitle="Email to the host when the window closes. Subjects always start with the event ID." />
           <div className="p-5 text-sm">
             <p className="font-mono text-xs text-muted">Subject: [EV-01] Final headcount</p>
-            <pre className="mt-2 overflow-x-auto rounded-xl bg-basil-900 p-4 font-mono text-xs leading-relaxed text-basil-50">{`G001 | ATTENDING | 2
+            <pre className="mt-2 overflow-x-auto rounded-xl bg-code p-4 font-mono text-xs leading-relaxed text-ink">{`G001 | ATTENDING | 2
 G002 | DECLINED | 0
 G003 | WAITLISTED | 0
 G004 | NO_REPLY | 0
@@ -68,7 +68,7 @@ jain: 1`}</pre>
 
       <Card className="mt-6">
         <CardHeader title="API for automated testing" subtitle="JSON in, JSON out. The same engine powers the UI." />
-        <div className="grid gap-4 p-5 text-sm md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 p-5 text-sm md:grid-cols-2">
           {[
             ["POST /api/simulate", "Multipart: file + optional replies JSON [{guestId, text, atMinute}]. Runs the whole event instantly and returns the exact report and every email."],
             ["POST /api/events", "Multipart: file. Starts a live event: 201 {id, links}, or 422 {error:{code, details[]}} with nothing sent."],
@@ -82,7 +82,7 @@ jain: 1`}</pre>
               <p className="mt-1 text-muted">{desc}</p>
             </div>
           ))}
-          <pre className="overflow-x-auto rounded-xl bg-basil-900 p-4 font-mono text-xs text-basil-50 md:col-span-2">{`curl -F "file=@guests.xlsx" \\
+          <pre className="overflow-x-auto rounded-xl bg-code p-4 font-mono text-xs text-ink md:col-span-2">{`curl -F "file=@guests.xlsx" \\
      -F 'replies=[{"guestId":"G001","text":"Yes, I will bring my wife. I am vegetarian","atMinute":3}]' \\
      https://basil-brass.vercel.app/api/simulate`}</pre>
         </div>

@@ -1,39 +1,74 @@
 @import "tailwindcss";
 
-/* Basil & Brass brand tokens, matched to the landing page (silver ground, basil accent, Mona Sans).
-   Text pairs checked for ≥ 4.5:1 contrast on their backgrounds. */
+/* Basil & Brass, dark: the landing page's palette (green-black ground, soft basil accent, Mona Sans).
+   The app is dark only, so each tint keeps its role and takes its dark value: a "50" shade is a dark
+   tinted ground, a "600"/"700" shade is light text or a light fill. Text pairs are ≥ 4.5:1 on
+   --color-surface and --color-cream. */
 @theme {
-  --color-basil-50: #f1f6f2;
-  --color-basil-100: #dde9df;
-  --color-basil-200: #b9d3be;
-  --color-basil-500: #3d7a4b;
-  --color-basil-600: #28513a; /* primary — 8.9:1 on white */
-  --color-basil-700: #1f4030;
-  --color-basil-900: #14281a;
-  --color-brass-50: #fbf6e9;
-  --color-brass-100: #f4e8c4;
-  --color-brass-400: #c9a227; /* decorative only */
-  --color-brass-600: #8a6a1f; /* brass text — 5.2:1 on white */
-  --color-cream: #e9eaec;
-  --color-ink: #16181b;
-  --color-muted: #575c62; /* 5.5:1 on the silver ground */
-  --color-line: #d5d7db;
+  --color-cream: #0f1412; /* the page ground (the landing's --p-bg) */
+  --color-surface: #161d19; /* cards and inputs (the landing's --p-surface) */
+  --color-code: #0a0e0c; /* code and report blocks, a step under the page */
+  --color-ink: #e8ece9;
+  --color-muted: #9ba59f; /* 7:1 on surface */
+  --color-line: #27312c;
+
+  --color-basil-50: #17241c;
+  --color-basil-100: #1d3125;
+  --color-basil-200: #2f4f3b;
+  --color-basil-500: #5fae7c;
+  --color-basil-600: #86c79c; /* the accent: primary buttons, links; dark label on it */
+  --color-basil-700: #a7dab8;
+  --color-basil-900: #d6ecdd;
+
+  --color-brass-50: #221d10;
+  --color-brass-100: #3a3119;
+  --color-brass-400: #c9a227; /* focus ring, decorative */
+  --color-brass-600: #dcb862;
+
+  --color-red-50: #2a1515;
+  --color-red-200: #5b2a2a;
+  --color-red-700: #f2a5a5;
+  --color-red-800: #f7bcbc;
+  --color-sky-50: #10202a;
+  --color-sky-200: #24435a;
+  --color-sky-700: #8fc8ea;
+  --color-sky-800: #acd7f0;
+  --color-stone-100: #1e2421;
+  --color-stone-200: #303833;
+  --color-stone-500: #8c9590;
+  --color-stone-600: #a2aba6;
+  --color-stone-700: #c3cac6;
+
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
+/* the landing page's container: 1280 wide, 24px edges on a phone, 48 from 640, 80 from 1024,
+   so the app's header, pages and footer stand on the same two lines as the landing */
+@utility wrap {
+  width: min(100% - 48px, 1280px);
+  margin-inline: auto;
+  @media (width >= 640px) {
+    width: min(100% - 96px, 1280px);
+  }
+  @media (width >= 1024px) {
+    width: min(100% - 160px, 1280px);
+  }
+}
+
 html {
+  color-scheme: dark;
   background: var(--color-cream);
   color: var(--color-ink);
 }
 body {
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 .font-display {
   font-weight: 500;
   letter-spacing: -0.02em;
-  -webkit-font-smoothing: antialiased;
 }
 :focus-visible {
   outline: 2px solid var(--color-brass-400);

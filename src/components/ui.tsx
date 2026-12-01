@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-line bg-white shadow-sm ${className}`}>{children}</section>;
+  return <section className={`rounded-2xl border border-line bg-surface shadow-sm ${className}`}>{children}</section>;
 }
 
 export function CardHeader({ title, subtitle, right }: { title: string; subtitle?: ReactNode; right?: ReactNode }) {
@@ -76,7 +76,7 @@ export function DeliveryBadge({ value }: { value: string }) {
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-white px-4 py-3">
+    <div className="rounded-xl border border-line bg-surface px-4 py-3">
       <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums text-ink">{value}</div>
       {hint && <div className="text-xs text-muted mt-0.5">{hint}</div>}
@@ -134,5 +134,5 @@ export function ValidationErrors({ message, details, hostNotification }: { messa
 
 export const btn =
   "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 min-h-11";
-export const btnPrimary = `${btn} bg-basil-600 text-white hover:bg-basil-700`;
-export const btnSecondary = `${btn} border border-line bg-white text-ink hover:bg-basil-50`;
+export const btnPrimary = `${btn} bg-basil-600 text-cream hover:bg-basil-700`;
+export const btnSecondary = `${btn} border border-line bg-surface text-ink hover:bg-basil-50`;
