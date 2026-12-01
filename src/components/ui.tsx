@@ -58,12 +58,13 @@ const DELIVERY_TONE: Record<string, string> = {
   FAILED: "red",
   UNKNOWN: "brass",
 };
+// Honest delivery wording: SENT means Gmail accepted it — inbox delivery is not observable.
 const DELIVERY_LABEL: Record<string, string> = {
-  SENT: "Sent",
-  RECORDED: "Recorded",
-  SKIPPED_RESERVED: "Test address · recorded",
-  SKIPPED_NOT_ALLOWED: "Recorded (allowlist)",
-  SKIPPED_CAP: "Daily cap",
+  SENT: "Accepted by Gmail",
+  RECORDED: "Not sent · email off",
+  SKIPPED_RESERVED: "Not sent · test address",
+  SKIPPED_NOT_ALLOWED: "Not sent · not allowed",
+  SKIPPED_CAP: "Not sent · daily limit",
   QUEUED: "Queued",
   SENDING: "Sending",
   FAILED: "Failed",
@@ -90,26 +91,40 @@ export interface ApiIssue {
   sheet?: string;
 }
 
+type HostNote = { sent?: boolean; status?: string; to?: string; reason?: string };
+
+/** What happened to the host's copy of the problem list, in plain words. */
+function hostNoteText(n: HostNote): string {
+  if (!n.to) return "The file has no usable host email, so this page is the only place the problem is shown.";
+  switch (n.status) {
+    case "SENT":
+      return `We've also emailed this list to the host (${n.to}).`;
+    case "SKIPPED_RESERVED":
+      return `The host address (${n.to}) is a test address, so no email was sent to the host.`;
+    case "SKIPPED_NOT_ALLOWED":
+      return `The host address (${n.to}) isn't on the allowed list, so no email was sent to the host.`;
+    case "SKIPPED_CAP":
+      return "Today's email limit has been reached, so the host wasn't emailed.";
+    case "FAILED":
+      return `Emailing the host (${n.to}) failed. Please share this list with them.`;
+    default:
+      return "Email is switched off, so the host wasn't emailed.";
+  }
+}
+
 /** Shows a workbook validation failure: what's wrong, and that nothing went to guests. */
-export function ValidationErrors({ message, details, hostNotification }: { message: string; details: ApiIssue[]; hostNotification?: { sent?: boolean; status?: string; to?: string; reason?: string } }) {
+export function ValidationErrors({ message, details, hostNotification }: { message: string; details: ApiIssue[]; hostNotification?: HostNote }) {
   return (
     <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm">
       <p className="font-semibold text-red-800">{message}</p>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-red-800">
-        {details.map((d, i) => (
-          <li key={i}>
-            {d.message} <span className="font-mono text-xs text-red-700/80">({d.code})</span>
-          </li>
-        ))}
-      </ul>
-      {hostNotification && (
-        <p className="mt-3 text-red-800/90">
-          Host notification:{" "}
-          {hostNotification.to
-            ? `${hostNotification.sent ? "emailed" : "recorded (not delivered)"} to ${hostNotification.to}${hostNotification.status && !hostNotification.sent ? ` — ${hostNotification.status}` : ""}`
-            : `not possible — ${hostNotification.reason}`}
-        </p>
+      {details.length > 0 && (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-red-800">
+          {details.map((d, i) => (
+            <li key={i}>{d.message}</li>
+          ))}
+        </ul>
       )}
+      {hostNotification && <p className="mt-3 text-red-800/90">{hostNoteText(hostNotification)}</p>}
     </div>
   );
 }

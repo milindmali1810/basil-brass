@@ -129,18 +129,15 @@ export function EventDashboard({ id }: { id: string }) {
       {/* 2. The answer: how many people are coming */}
       <HeadcountHero data={data} />
 
-      <WindowTimeline data={data} now={now + offset.current} />
-
-      {closed && data.report && <ReportCard id={id} report={data.report} data={data} />}
+      {/* Live: what happens next. Final: the official output, right under the number. */}
+      {closed ? data.report && <ReportCard id={id} report={data.report} data={data} /> : <WindowTimeline data={data} now={now + offset.current} />}
 
       {/* 3. Who said what */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <GuestList data={data} />
-        <ReplyPanel id={id} data={data} onDone={setData} />
-      </div>
+      <GuestList data={data} />
 
       {/* 4. The machinery, for anyone who wants it */}
       <Activity data={data} />
+      {!closed && <TestingTools id={id} data={data} onDone={setData} />}
     </div>
   );
 }
@@ -154,12 +151,13 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
   const unclear = data.guests.filter((g) => !closed && g.state === "UNCLEAR").length;
   const notComing = data.guests.filter((g) => (closed ? g.finalStatus === "DECLINED" : g.state === "DECLINED" || g.state === "OPTED_OUT")).length;
   const noReply = data.guests.filter((g) => (closed ? g.finalStatus === "NO_REPLY" : g.state === "AWAITING")).length;
-  const comingParties = data.guests.filter((g) => (closed ? g.finalStatus === "ATTENDING" : g.state === "ATTENDING")).length;
+  // Live: only parties that fit count as Attending; the rest show under Waitlisted (rows add up to the guest count).
+  const comingParties = data.guests.filter((g) => (closed ? g.finalStatus === "ATTENDING" : g.state === "ATTENDING" && g.projectedSeated !== false)).length;
   const silentVips = data.guests.filter((g) => g.vip && (closed ? g.finalStatus === "NO_REPLY" : g.state === "AWAITING")).length;
 
   const headline = closed
     ? h.reportStatus === "SENT"
-      ? `Done. The final headcount was emailed to the host at ${fmt(h.reportSentAt)}.`
+      ? `Done. Final headcount sent to the host (accepted by Gmail at ${fmt(h.reportSentAt)}).`
       : h.reportStatus === "QUEUED" || h.reportStatus === "SENDING"
         ? "Done. Sending the final headcount to the host…"
         : h.reportStatus === "FAILED" || h.reportStatus === "UNKNOWN"
@@ -170,18 +168,19 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
       : "Everyone has replied. The headcount becomes final when the window closes.";
 
   const rows: { icon: typeof Users; label: string; value: number; tone: string; hint?: string }[] = [
+    // Same words as the required report (Attending / Waitlisted / Declined / No reply) + live-only states.
     {
       icon: CheckCircle2,
-      label: closed ? "Seated" : "Said yes",
+      label: "Attending",
       value: comingParties,
       tone: "text-basil-600",
-      hint: closed ? `${plural(h.people, "person", "people")} in total` : `asking for ${plural(h.requested, "seat")} in total`,
+      hint: closed ? `${plural(h.people, "person", "people")} seated` : `${plural(h.people, "person", "people")}, if it closed now`,
     },
-    { icon: Hourglass, label: "Waitlisted", value: h.partiesWaitlisted, tone: "text-brass-600", hint: closed ? "waitlist notice issued" : "don't fit if it closed now" },
+    { icon: Hourglass, label: "Waitlisted", value: h.partiesWaitlisted, tone: "text-brass-600", hint: closed ? "didn't fit the venue" : "won't fit if it closed now" },
     { icon: HelpCircle, label: "Unsure", value: unclear, tone: "text-sky-700", hint: "asked to clarify" },
-    { icon: XCircle, label: "Not coming", value: notComing, tone: "text-red-700" },
-    { icon: CircleDashed, label: closed ? "Never replied" : "No reply yet", value: noReply, tone: "text-stone-500", hint: silentVips ? `${plural(silentVips, "VIP")}${closed ? " — host alerted" : ""}` : undefined },
-  ].filter((r) => r.value > 0 || r.label === "Said yes" || r.label === "Seated" || r.label.startsWith("No") || r.label.startsWith("Never"));
+    { icon: XCircle, label: "Declined", value: notComing, tone: "text-red-700" },
+    { icon: CircleDashed, label: closed ? "No reply" : "Awaiting reply", value: noReply, tone: "text-stone-500", hint: silentVips ? `${plural(silentVips, "VIP")}${closed ? " · host alerted" : ""}` : undefined },
+  ].filter((r) => r.value > 0 || r.label === "Attending" || r.label === "No reply" || r.label === "Awaiting reply");
 
   return (
     <Card className="overflow-hidden">
@@ -189,15 +188,20 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
       <div className="grid gap-8 p-6 md:grid-cols-[1.2fr_1fr]">
         {/* The number */}
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-muted">{closed ? "Final headcount" : "Coming so far"}</p>
+          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted">
+            {closed ? "Final headcount" : "Provisional seats"}
+            {!closed && <Badge tone="blue">Provisional</Badge>}
+          </p>
           <p className="mt-1 flex items-baseline gap-3">
-            <span className="font-display text-7xl font-semibold leading-none text-basil-900 tabular-nums">{h.people}</span>
+            <span className={`font-display text-7xl font-semibold leading-none tabular-nums ${closed ? "text-basil-900" : "text-basil-700"}`}>{h.people}</span>
             <span className="text-lg text-ink">
               {h.people === 1 ? "person" : "people"} <span className="text-muted">incl. plus-ones</span>
             </span>
           </p>
           <p className="mt-1 text-sm text-muted">
-            {closed ? "These seats are confirmed." : "Provisional: seats are confirmed when RSVPs close (VIPs first, then reply order)."}
+            {closed
+              ? "These seats are confirmed."
+              : `${plural(h.requested, "seat")} requested so far. Seats are confirmed when RSVPs close (VIPs first, then reply order).`}
           </p>
 
           {/* Seats vs capacity: bullet bar with text, not colour alone */}
@@ -338,25 +342,25 @@ function ReportCard({ id, report, data }: { id: string; report: string; data: Pu
 function response(g: G, closed: boolean): { icon: typeof Users; text: string; tone: string } {
   if (closed) {
     if (g.finalStatus === "ATTENDING") return { icon: CheckCircle2, text: `Seated · ${plural(g.finalSeats, "person", "people")}`, tone: "text-basil-700" };
-    if (g.finalStatus === "WAITLISTED") return { icon: Hourglass, text: `Waitlisted · party of ${g.partySize}`, tone: "text-brass-600" };
-    if (g.finalStatus === "NO_REPLY") return { icon: CircleDashed, text: g.vip ? "Never replied · host alerted" : "Never replied", tone: "text-stone-600" };
-    if (g.state === "OPTED_OUT") return { icon: XCircle, text: "Not coming · asked not to be contacted", tone: "text-red-700" };
-    if (g.state === "UNCLEAR") return { icon: XCircle, text: "Not coming · reply stayed unclear", tone: "text-red-700" };
-    return { icon: XCircle, text: "Not coming", tone: "text-red-700" };
+    if (g.finalStatus === "WAITLISTED") return { icon: Hourglass, text: `Waitlisted · party of ${g.partySize} didn't fit`, tone: "text-brass-600" };
+    if (g.finalStatus === "NO_REPLY") return { icon: CircleDashed, text: g.vip ? "Didn't reply · host alerted" : "Didn't reply", tone: "text-stone-600" };
+    if (g.state === "OPTED_OUT") return { icon: XCircle, text: "Declined · asked not to be contacted", tone: "text-red-700" };
+    if (g.state === "UNCLEAR") return { icon: XCircle, text: "Declined · reply stayed unclear", tone: "text-red-700" };
+    return { icon: XCircle, text: "Declined", tone: "text-red-700" };
   }
   switch (g.state) {
     case "ATTENDING":
       return g.projectedSeated === false
-        ? { icon: Hourglass, text: `Coming · party of ${g.partySize} · no room right now`, tone: "text-brass-600" }
-        : { icon: CheckCircle2, text: g.partySize === 1 ? "Coming · on their own" : `Coming · party of ${g.partySize}`, tone: "text-basil-700" };
+        ? { icon: Hourglass, text: `Attending · party of ${g.partySize} · won't fit right now`, tone: "text-brass-600" }
+        : { icon: CheckCircle2, text: g.partySize === 1 ? "Attending · on their own" : `Attending · party of ${g.partySize}`, tone: "text-basil-700" };
     case "DECLINED":
-      return { icon: XCircle, text: "Not coming", tone: "text-red-700" };
+      return { icon: XCircle, text: "Declined", tone: "text-red-700" };
     case "OPTED_OUT":
-      return { icon: XCircle, text: "Not coming · won't be contacted again", tone: "text-red-700" };
+      return { icon: XCircle, text: "Declined · won't be contacted again", tone: "text-red-700" };
     case "UNCLEAR":
       return { icon: HelpCircle, text: "Unsure · asked to clarify", tone: "text-sky-700" };
     default:
-      return { icon: CircleDashed, text: g.remindersSent ? `No reply yet · ${plural(g.remindersSent, "reminder")} sent` : "No reply yet", tone: "text-stone-600" };
+      return { icon: CircleDashed, text: g.remindersSent ? `Awaiting reply · ${plural(g.remindersSent, "reminder")} sent` : "Awaiting reply", tone: "text-stone-600" };
   }
 }
 
@@ -364,7 +368,7 @@ function GuestList({ data }: { data: PublicEvent }) {
   const closed = data.status === "CLOSED";
   return (
     <Card className="min-w-0">
-      <CardHeader title="Guests" subtitle="Each guest's answer, in plain words" />
+      <CardHeader title="Guests" subtitle={closed ? "Final status and seats for each guest" : "Each guest's latest answer"} />
       <ul className="divide-y divide-line">
         {data.guests.map((g) => {
           const r = response(g, closed);
@@ -381,9 +385,15 @@ function GuestList({ data }: { data: PublicEvent }) {
                     </Badge>
                   )}
                   <span className="font-mono text-xs text-muted">{g.guestId}</span>
+                  {closed && g.finalStatus && (
+                    <span className="ml-auto rounded-md bg-cream px-2 py-0.5 font-mono text-xs text-ink ring-1 ring-inset ring-line">
+                      {g.finalStatus} | {g.finalSeats}
+                    </span>
+                  )}
                 </div>
                 <p className={`mt-0.5 text-sm font-medium ${r.tone}`}>{r.text}</p>
                 {g.lastReply && <p className="mt-1 truncate text-sm italic text-muted">“{g.lastReply.replace(/\s+/g, " ")}”</p>}
+                {g.dietary.length > 0 && <p className="mt-1 text-xs text-muted sm:hidden">{g.dietary.map((d) => `${cap(d.label)} × ${d.count}`).join(" · ")}</p>}
               </div>
               {g.dietary.length > 0 && (
                 <div className="hidden shrink-0 text-right text-xs text-muted sm:block">
@@ -402,7 +412,8 @@ function GuestList({ data }: { data: PublicEvent }) {
   );
 }
 
-function ReplyPanel({ id, data, onDone }: { id: string; data: PublicEvent; onDone: (d: PublicEvent) => void }) {
+/** Test-only: inject a guest reply without a real inbox. Collapsed; never part of the normal workflow. */
+function TestingTools({ id, data, onDone }: { id: string; data: PublicEvent; onDone: (d: PublicEvent) => void }) {
   const [guestId, setGuestId] = useState(data.guests[0]?.guestId ?? "");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -430,9 +441,16 @@ function ReplyPanel({ id, data, onDone }: { id: string; data: PublicEvent; onDon
   }
 
   return (
-    <Card>
-      <CardHeader title="Try a reply" subtitle="Answer as one of the guests to see what happens. It's handled exactly like an email reply and marked as a test." />
-      <form onSubmit={send} className="space-y-3 p-5">
+    <details className="group rounded-2xl border border-dashed border-line bg-white/60">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3">
+        <span>
+          <span className="font-semibold text-ink">Testing tools</span>
+          <span className="ml-2 text-sm text-muted">reply as a guest without a real inbox (test only)</span>
+        </span>
+        <ChevronDown className="size-5 text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <form onSubmit={send} className="max-w-xl space-y-3 border-t border-line p-5">
+        <p className="text-sm text-muted">The reply goes through exactly the same reading and rules as an email reply, and is marked as a test.</p>
         <div>
           <label htmlFor="guest" className="mb-1 block text-sm font-medium">Reply as</label>
           <select id="guest" value={guestId} onChange={(e) => setGuestId(e.target.value)} className="min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm">
@@ -465,12 +483,21 @@ function ReplyPanel({ id, data, onDone }: { id: string; data: PublicEvent; onDon
           </p>
         )}
       </form>
-    </Card>
+    </details>
   );
 }
 
+function understood(i: { intent: string; partySize: number | null; dietary: { label: string; count: number }[] }): string {
+  const base =
+    i.intent === "ATTENDING" ? (i.partySize ? `attending, ${plural(i.partySize, "person", "people")}` : "attending, number unclear")
+    : i.intent === "DECLINED" ? "declined"
+    : i.intent === "OPT_OUT" ? "declined, stop emailing"
+    : "unclear";
+  return i.dietary.length ? `${base} · ${i.dietary.map((d) => `${d.label} ×${d.count}`).join(", ")}` : base;
+}
+
 function Activity({ data }: { data: PublicEvent }) {
-  const [tab, setTab] = useState<"emails" | "replies" | "log">("emails");
+  const [tab, setTab] = useState<"emails" | "replies">("emails");
   const emails = useMemo(() => [...data.outbox].reverse(), [data.outbox]);
   const sent = data.outbox.filter((e) => e.status === "SENT").length;
   return (
@@ -479,7 +506,7 @@ function Activity({ data }: { data: PublicEvent }) {
         <span>
           <span className="font-semibold text-ink">Activity</span>
           <span className="ml-2 text-sm text-muted">
-            {plural(data.outbox.length, "email")} ({sent} delivered) · {plural(data.replies.length, "reply", "replies")}
+            {plural(data.outbox.length, "email")} ({sent} accepted by Gmail) · {plural(data.replies.length, "reply", "replies")}
           </span>
         </span>
         <ChevronDown className="size-5 text-muted transition-transform group-open:rotate-180" aria-hidden />
@@ -490,7 +517,6 @@ function Activity({ data }: { data: PublicEvent }) {
             [
               ["emails", "Emails"],
               ["replies", "Replies"],
-              ["log", "Full log"],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -506,6 +532,7 @@ function Activity({ data }: { data: PublicEvent }) {
         </div>
         {tab === "emails" && (
           <ul className="divide-y divide-line">
+            {emails.length === 0 && <li className="px-5 py-4 text-sm text-muted">No emails yet.</li>}
             {emails.map((e) => (
               <li key={e.id}>
                 <details className="group/m px-5 py-3">
@@ -532,12 +559,7 @@ function Activity({ data }: { data: PublicEvent }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold text-basil-700">{r.guestId}</span>
                     <Badge tone={r.source === "email" ? "green" : "blue"}>{r.source === "email" ? "real email" : "test reply"}</Badge>
-                    {r.interpretation && (
-                      <Badge>
-                        read by {r.interpretation.engine === "ai" ? "AI" : "rules"}: {r.interpretation.intent.toLowerCase()}
-                        {r.interpretation.partySize ? ` · ${r.interpretation.partySize}` : ""}
-                      </Badge>
-                    )}
+                    {r.interpretation && <Badge>Understood as: {understood(r.interpretation)}</Badge>}
                     <span className="ml-auto font-mono text-xs text-muted">{fmtSec(r.receivedAt)}</span>
                   </div>
                   <p className="mt-1 text-ink">“{r.text.slice(0, 240)}”</p>
@@ -546,17 +568,6 @@ function Activity({ data }: { data: PublicEvent }) {
               ))}
             </ul>
           ))}
-        {tab === "log" && (
-          <ol className="max-h-96 divide-y divide-line overflow-y-auto">
-            {[...data.audit].reverse().map((a, i) => (
-              <li key={i} className="flex gap-3 px-5 py-2 text-xs">
-                <span className="shrink-0 font-mono text-muted">{fmtSec(a.at)}</span>
-                <span className="shrink-0 font-semibold text-basil-700">{a.type.replace(/_/g, " ").toLowerCase()}</span>
-                <span className="text-ink">{a.detail}</span>
-              </li>
-            ))}
-          </ol>
-        )}
       </div>
       {data.status === "OPEN" && (
         <p className="flex items-center gap-2 border-t border-line px-5 py-3 text-xs text-muted">

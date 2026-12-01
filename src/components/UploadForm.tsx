@@ -2,7 +2,7 @@
 import { Loader2, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FileDrop, SampleButtons } from "./FileDrop";
+import { FileDrop } from "./FileDrop";
 import { btnPrimary, ValidationErrors, type ApiIssue } from "./ui";
 
 interface ErrorState {
@@ -41,17 +41,14 @@ export function UploadForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <div>
-        <FileDrop id="live-file" file={file} onFile={(f) => (setFile(f), setError(null))} />
-        <SampleButtons disabled={busy} onFile={(f) => (setFile(f), setError(null))} />
-      </div>
+      <FileDrop id="live-file" file={file} onFile={(f) => (setFile(f), setError(null))} />
       {error && <ValidationErrors {...error} />}
       <button type="submit" className={`${btnPrimary} w-full`} disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-        {busy ? "Validating and starting…" : "Validate & start RSVP"}
+        {busy ? "Checking your file…" : "Validate & start RSVP"}
       </button>
-      <p className="text-xs text-muted">
-        The whole file is checked first. If anything is wrong, no guest is contacted and the host is told what to fix.
+      <p className="text-center text-xs text-muted">
+        Real emails go to your guests. If the file has a problem, nothing is sent and you&apos;ll see exactly what to fix.
       </p>
     </form>
   );

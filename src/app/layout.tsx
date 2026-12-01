@@ -21,16 +21,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span aria-hidden className="inline-block size-3 rounded-full bg-basil-600 ring-4 ring-brass-100" />
               Basil <span className="text-brass-600">&amp;</span> Brass
             </Link>
-            <div className="flex items-center gap-1 whitespace-nowrap text-sm font-medium">
-              <Link href="/" className="rounded-lg px-3 py-2 hover:bg-basil-50 text-ink">New event</Link>
-              <Link href="/simulate" className="rounded-lg px-3 py-2 hover:bg-basil-50 text-ink">Simulate</Link>
-              <Link href="/docs" className="hidden sm:inline-block rounded-lg px-3 py-2 hover:bg-basil-50 text-ink">Format &amp; API</Link>
-            </div>
+            <Link href="/simulate" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink hover:bg-basil-50">
+              Test run
+            </Link>
           </nav>
         </header>
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-line py-6 text-center text-xs text-muted">
-          Basil &amp; Brass Events, Pune · Automated RSVP · The system emails guests and the host only, never the caterer. ·{" "}
+        <footer className="border-t border-line px-4 py-6 text-center text-xs text-muted">
+          Basil &amp; Brass Events, Pune · Emails go to guests and the host only, never the caterer. ·{" "}
           <Link href="/docs" className="underline underline-offset-2 hover:text-ink">File format &amp; API</Link>
         </footer>
       </body>

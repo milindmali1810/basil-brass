@@ -70,6 +70,14 @@ export function Simulator() {
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium text-ink">Scripted guest replies</legend>
             <div className="space-y-2">
+              {rows.length > 0 && (
+                <div className="grid grid-cols-[80px_80px_1fr_44px] gap-2 text-xs font-medium text-muted" aria-hidden>
+                  <span>Guest ID</span>
+                  <span>Minute</span>
+                  <span>Reply in the guest's words</span>
+                  <span />
+                </div>
+              )}
               {rows.map((r, i) => (
                 <div key={i} className="grid grid-cols-[80px_80px_1fr_44px] items-center gap-2">
                   <input aria-label={`Reply ${i + 1} guest ID`} value={r.guestId} onChange={(e) => set(i, { guestId: e.target.value })} placeholder="G001" className="min-h-11 rounded-lg border border-line px-2 font-mono text-sm" />
@@ -80,7 +88,7 @@ export function Simulator() {
                   </button>
                 </div>
               ))}
-              <p className="text-xs text-muted">Columns: guest ID · minute after invitations · reply text. Guests with no row never reply.</p>
+              <p className="text-xs text-muted">Minute = minutes after the invitations go out. Guests without a row never reply.</p>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" className={btnSecondary} onClick={() => setRows((r) => [...r, { guestId: "", atMinute: 10, text: "" }])}>
