@@ -96,6 +96,7 @@ export function publicEvent(s: EventState) {
       dietary: [...diet.entries()].sort((a, b) => b[1] - a[1]).map(([label, n]) => ({ label, count: n })),
       nextReminderAt: nextReminder?.toISOString() ?? null,
       reportSentAt: s.outbox.find((e) => e.kind === "FINAL_REPORT")?.sentAt ?? null,
+      reportStatus: s.outbox.find((e) => e.kind === "FINAL_REPORT")?.status ?? null,
     },
     guests: s.guests.map((g) => ({
       guestId: g.guestId,

@@ -158,7 +158,13 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
   const silentVips = data.guests.filter((g) => g.vip && (closed ? g.finalStatus === "NO_REPLY" : g.state === "AWAITING")).length;
 
   const headline = closed
-    ? `Final headcount sent to the host${h.reportSentAt ? ` at ${fmt(h.reportSentAt)}` : ""}.`
+    ? h.reportStatus === "SENT"
+      ? `Done. The final headcount was emailed to the host at ${fmt(h.reportSentAt)}.`
+      : h.reportStatus === "QUEUED" || h.reportStatus === "SENDING"
+        ? "Done. Sending the final headcount to the host…"
+        : h.reportStatus === "FAILED" || h.reportStatus === "UNKNOWN"
+          ? "Done, but the final headcount email could not be delivered. Copy it from the report below."
+          : "Done. The final headcount is below (not emailed: the host address is a test address or email is off)."
     : noReply > 0
       ? `Collecting replies. ${plural(noReply, "guest hasn't", "guests haven't")} answered yet${h.nextReminderAt ? `; next reminder at ${fmt(h.nextReminderAt)}` : ""}.`
       : "Everyone has replied. The headcount becomes final when the window closes.";
