@@ -183,7 +183,9 @@ export async function fetchReplies(
       };
       const result = matchReply(head, ctx);
       if (result.guestId) wanted.push({ uid: m.uid, guestId: result.guestId, by: result.by });
-      if (result.guestId || head.subject.includes(`[${ctx.eventId}]`))
+      const guestEmails = new Set(ctx.guests.map((g) => g.email));
+      const involvesGuest = guestEmails.has(head.from) || head.to.some((a) => guestEmails.has(a) || /\+bb-/.test(a));
+      if (result.guestId || head.subject.includes(`[${ctx.eventId}]`) || involvesGuest)
         candidates.push({
           uid: m.uid,
           date: m.internalDate ? new Date(m.internalDate).toISOString() : null,
