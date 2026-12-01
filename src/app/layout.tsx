@@ -24,13 +24,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="flex items-center gap-1 whitespace-nowrap text-sm font-medium">
               <Link href="/" className="rounded-lg px-3 py-2 hover:bg-basil-50 text-ink">New event</Link>
               <Link href="/simulate" className="rounded-lg px-3 py-2 hover:bg-basil-50 text-ink">Simulate</Link>
-              <Link href="/#api" className="hidden sm:inline-block rounded-lg px-3 py-2 hover:bg-basil-50 text-ink">API</Link>
+              <Link href="/docs" className="hidden sm:inline-block rounded-lg px-3 py-2 hover:bg-basil-50 text-ink">Format &amp; API</Link>
             </div>
           </nav>
         </header>
         <main className="flex-1">{children}</main>
         <footer className="border-t border-line py-6 text-center text-xs text-muted">
-          Basil &amp; Brass Events, Pune · Automated RSVP · The system emails guests and the host only, never the caterer.
+          Basil &amp; Brass Events, Pune · Automated RSVP · The system emails guests and the host only, never the caterer. ·{" "}
+          <Link href="/docs" className="underline underline-offset-2 hover:text-ink">File format &amp; API</Link>
         </footer>
       </body>
     </html>

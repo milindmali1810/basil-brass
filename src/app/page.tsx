@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BellRing, Bot, ClipboardCheck, Download, FlaskConical, MailCheck, ShieldCheck, Users } from "lucide-react";
+import { BellRing, Bot, ClipboardCheck, Download, FlaskConical, MailCheck, Users } from "lucide-react";
 import { UploadForm } from "@/components/UploadForm";
 import { Card, CardHeader, btnSecondary } from "@/components/ui";
 
@@ -43,7 +43,15 @@ export default function Home() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Start a live event" subtitle="Real emails go to guests and the host. The window runs on the minutes in your file." />
+            <CardHeader
+              title="Start a live event"
+              subtitle="Real emails go to guests and the host. The window runs on the minutes in your file."
+              right={
+                <a href="/BasilBrass_Input_Template.xlsx" download className="inline-flex items-center gap-1.5 text-sm font-semibold text-basil-700 underline underline-offset-2 hover:text-basil-900">
+                  <Download className="size-4" aria-hidden /> Template
+                </a>
+              }
+            />
             <div className="p-5">
               <UploadForm />
             </div>
@@ -65,83 +73,6 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="mt-14 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Input format"
-            subtitle="One workbook per event. Header names matter; column order doesn't."
-            right={
-              <a href="/BasilBrass_Input_Template.xlsx" download className={btnSecondary}>
-                <Download className="size-4" aria-hidden /> Template
-              </a>
-            }
-          />
-          <div className="space-y-4 p-5 text-sm">
-            <div>
-              <p className="font-semibold text-ink">
-                Sheet <code className="rounded bg-cream px-1.5 py-0.5">Guests</code>, one row per guest
-              </p>
-              <p className="mt-1 font-mono text-xs text-muted">guest_id · name · email · vip (Yes/No)</p>
-            </div>
-            <div>
-              <p className="font-semibold text-ink">
-                Sheet <code className="rounded bg-cream px-1.5 py-0.5">Event</code>, one row
-              </p>
-              <p className="mt-1 font-mono text-xs text-muted">
-                event_id · event_name · venue_capacity · host_email · reminder_gap_minutes · rsvp_window_minutes
-              </p>
-            </div>
-            <p className="flex gap-2 text-muted">
-              <ShieldCheck className="size-4 shrink-0 text-basil-600" aria-hidden />
-              Rejected without contacting anyone: missing sheet, empty guest list, guest with no or invalid email, missing
-              host email, duplicate guest IDs, non-numeric capacity or minutes.
-            </p>
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader title="Output format" subtitle="Email to the host when the window closes. Subjects always start with the event ID." />
-          <div className="p-5 text-sm">
-            <p className="font-mono text-xs text-muted">Subject: [EV-01] Final headcount</p>
-            <pre className="mt-2 overflow-x-auto rounded-xl bg-basil-900 p-4 font-mono text-xs leading-relaxed text-basil-50">{`G001 | ATTENDING | 2
-G002 | DECLINED | 0
-G003 | WAITLISTED | 0
-G004 | NO_REPLY | 0
-
-Total headcount: 2
-Dietary requirements:
-vegetarian: 1
-jain: 1`}</pre>
-            <p className="mt-3 text-muted">
-              The number is seats for the guest&apos;s whole party. A VIP who doesn&apos;t reply also triggers a separate{" "}
-              <span className="font-mono text-xs">[EV-01] ESCALATION [G004]</span> email.
-            </p>
-          </div>
-        </Card>
-      </div>
-
-      <Card className="mt-6" >
-        <div id="api" className="scroll-mt-20" />
-        <CardHeader title="API for automated testing" subtitle="JSON in, JSON out. The same engine powers the UI." />
-        <div className="grid gap-4 p-5 text-sm md:grid-cols-2">
-          {[
-            ["POST /api/simulate", "Multipart: file + optional replies JSON [{guestId, text, atMinute}]. Runs the whole event instantly and returns the exact report and every email."],
-            ["POST /api/events", "Multipart: file. Starts a live event: 201 {id, links}, or 422 {error:{code, details[]}} with nothing sent."],
-            ["GET /api/events/{id}", "Live status: guests, emails, replies, countdown, and the report once closed."],
-            ["GET /api/events/{id}/report", "The exact final headcount as text/plain (409 while the window is open)."],
-            ["POST /api/events/{id}/replies", 'JSON {"guestId","text"}: reply as a guest (labelled simulated).'],
-            ["GET /api/health", "Service, database, email and AI status, plus the deployed commit."],
-          ].map(([route, desc]) => (
-            <div key={route} className="rounded-xl border border-line bg-cream/50 p-3">
-              <p className="font-mono text-xs font-semibold text-basil-700">{route}</p>
-              <p className="mt-1 text-muted">{desc}</p>
-            </div>
-          ))}
-          <pre className="overflow-x-auto rounded-xl bg-basil-900 p-4 font-mono text-xs text-basil-50 md:col-span-2">{`curl -F "file=@guests.xlsx" \\
-     -F 'replies=[{"guestId":"G001","text":"Yes, I will bring my wife. I am vegetarian","atMinute":3}]' \\
-     https://<this-site>/api/simulate`}</pre>
-        </div>
-      </Card>
     </div>
   );
 }
