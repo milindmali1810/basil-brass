@@ -140,6 +140,9 @@
   /* the close's name set across the .wrap at every width (close-word recipe: hand-set, never scaled by transform) */
   .close--word { container-type: inline-size; }
   .close--word .close__word { font-size: calc(100cqi / 5.9); line-height: 1; white-space: nowrap; overflow: visible; }
+  /* a short screen (a laptop at 125% scaling shows about 1536x740): the closing is one screen tall, so the name also
+     yields to the height and never runs into the link columns under it; 900 tall and up keeps the width's size */
+  @media (min-width: 1024px) { .close--word .close__word { font-size: max(56px, min(calc(100cqi / 5.9), calc(100svh - 610px))); } }
   /* the upload form on --g-alt with 48px padding (booking-form recipe); the file field as a drop area */
   .upload__panel input[type="file"] { width: 100%; min-height: 160px; padding: var(--s-7) var(--s-6); border: 1px dashed color-mix(in oklab, var(--ink) 30%, transparent); border-radius: var(--r-md); background: var(--bg); font: 400 var(--t-body)/1.5 var(--font-text); cursor: pointer; }
   @media (min-width: 1024px) { .upload__panel input[type="file"] { min-height: 180px; } }
