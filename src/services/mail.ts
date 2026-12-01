@@ -83,6 +83,29 @@ export async function deliver(ctx: DeliveryContext, e: OutboxEmail): Promise<Del
   }
 }
 
+let lastCheck: { at: number; result: { smtp: string; imap: string } } | null = null;
+
+/** Log in to Gmail SMTP and IMAP without sending anything. Cached for 60 s. */
+export async function checkMailLogin(): Promise<{ smtp: string; imap: string }> {
+  if (!mailConfigured()) return { smtp: "not configured", imap: "not configured" };
+  if (lastCheck && Date.now() - lastCheck.at < 60_000) return lastCheck.result;
+  const result = { smtp: "ok", imap: "ok" };
+  try {
+    await smtp().verify();
+  } catch (e) {
+    result.smtp = `failed: ${(e as Error).message.slice(0, 120)}`;
+  }
+  const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user: user(), pass: pass() }, logger: false });
+  try {
+    await client.connect();
+    await client.logout();
+  } catch (e) {
+    result.imap = `failed: ${(e as Error).message.slice(0, 120)}`;
+  }
+  lastCheck = { at: Date.now(), result };
+  return result;
+}
+
 export interface InboundMessage {
   uid: number;
   messageId: string;
