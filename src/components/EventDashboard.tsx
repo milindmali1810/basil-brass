@@ -177,7 +177,7 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
       tone: "text-basil-600",
       hint: closed ? `${plural(h.people, "person", "people")} in total` : `asking for ${plural(h.requested, "seat")} in total`,
     },
-    { icon: Hourglass, label: "Waitlisted", value: h.partiesWaitlisted, tone: "text-brass-600", hint: closed ? "told by email" : "don't fit if it closed now" },
+    { icon: Hourglass, label: "Waitlisted", value: h.partiesWaitlisted, tone: "text-brass-600", hint: closed ? "waitlist notice issued" : "don't fit if it closed now" },
     { icon: HelpCircle, label: "Unsure", value: unclear, tone: "text-sky-700", hint: "asked to clarify" },
     { icon: XCircle, label: "Not coming", value: notComing, tone: "text-red-700" },
     { icon: CircleDashed, label: closed ? "Never replied" : "No reply yet", value: noReply, tone: "text-stone-500", hint: silentVips ? `${plural(silentVips, "VIP")}${closed ? " — host alerted" : ""}` : undefined },
@@ -219,7 +219,7 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
                   {free > 0
                     ? `their ${h.partiesWaitlisted === 1 ? "party doesn't" : "parties don't"} fit in the ${free} free ${free === 1 ? "seat" : "seats"} (parties aren't split)`
                     : "the venue is full"}
-                  {closed ? ", so they were waitlisted and told by email." : ", so they'll be waitlisted."}
+                  {closed ? ", so they were waitlisted." : ", so they'll be waitlisted."}
                 </span>
               </p>
             )}
@@ -310,7 +310,7 @@ function ReportCard({ id, report, data }: { id: string; report: string; data: Pu
   return (
     <Card>
       <CardHeader
-        title="The email the host received"
+        title="Final headcount report"
         subtitle={`Subject: [${data.event.eventId}] Final headcount${escalations.length ? ` · plus ${plural(escalations.length, "VIP alert")}` : ""}`}
         right={
           <div className="flex gap-2">
