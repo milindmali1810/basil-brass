@@ -44,10 +44,27 @@ jain: 1
 vegetarian: 1
 ```
 
-## 4. Not yet verified
+## 4. Real email on production (Gmail), 2026-12-01 — PASS (sending)
+Credentials check (`/api/health?check=mail`, sends nothing): SMTP `ok`, IMAP `ok`.
+
+Live event `EV-TEST` (3 guests, G001 VIP, gap 2 min, window 6 min). Recipients were the owner's own Gmail `+` aliases, as approved by the owner.
+
+| Time (UTC) | Email | Delivery |
+|---|---|---|
+| 04:20:59 | 3 × `[EV-TEST] You're invited…` | Accepted by Gmail SMTP (`250 2.0.0 OK`) |
+| 04:23:00 | 3 × reminder 1 | Accepted |
+| 04:25:00 | 3 × reminder 2 (no third reminder) | Accepted |
+| 04:28:00 | `[EV-TEST] ESCALATION [G001]` → host | Accepted |
+| 04:28:00 | `[EV-TEST] Final headcount` → host | Accepted. **Receipt in the host inbox confirmed by the product owner.** |
+
+- The window closed at 04:26:59 and the event closed at 04:28:00 (60 s grace). The inbox was polled every minute with no errors; the last poll was 04:27:58.
+- No guest replied, so the report was 3 × `NO_REPLY | 0`, total 0.
+- A production deploy happened mid-event (04:26); the event continued without interruption.
+
+## 5. Not yet verified
 | Item | Status | Needs |
 |---|---|---|
-| Real Gmail send + reply receipt (IMAP) | **BLOCKED** | `GMAIL_USER` / `GMAIL_APP_PASSWORD` in Vercel env, plus approved test recipients |
+| Real reply received over IMAP and attributed to the right guest | **NOT RUN** | A live event where the owner replies from Gmail within the window |
 | LLM interpretation accuracy | **BLOCKED** | AI Gateway returns 403 `customer_verification_required` until a card is on file (free $5/month credit), or another provider key |
 | GitHub Actions CI | **NOT RUN** | `gh auth refresh -s workflow`, then restore `docs/ci/github-actions-ci.yml` → `.github/workflows/ci.yml` |
 | Demo video | **NOT RUN** | Recorded by the product owner (see `docs/demo-script.md`) |
