@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
-/* Basil & Brass brand tokens. Text pairs checked for ≥ 4.5:1 contrast on their backgrounds. */
+/* Basil & Brass brand tokens, matched to the landing page (silver ground, basil accent, Mona Sans).
+   Text pairs checked for ≥ 4.5:1 contrast on their backgrounds. */
 @theme {
   --color-basil-50: #f1f6f2;
   --color-basil-100: #dde9df;
   --color-basil-200: #b9d3be;
   --color-basil-500: #3d7a4b;
-  --color-basil-600: #2f5d3a; /* primary — 7.6:1 on white */
-  --color-basil-700: #244a2d;
+  --color-basil-600: #28513a; /* primary — 8.9:1 on white */
+  --color-basil-700: #1f4030;
   --color-basil-900: #14281a;
   --color-brass-50: #fbf6e9;
   --color-brass-100: #f4e8c4;
   --color-brass-400: #c9a227; /* decorative only */
   --color-brass-600: #8a6a1f; /* brass text — 5.2:1 on white */
-  --color-cream: #faf7f0;
-  --color-ink: #1d2620;
-  --color-muted: #5b665e; /* 5.9:1 on cream */
-  --color-line: #e5e0d3;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-playfair), Georgia, serif;
+  --color-cream: #e9eaec;
+  --color-ink: #16181b;
+  --color-muted: #575c62; /* 5.5:1 on the silver ground */
+  --color-line: #d5d7db;
+  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
@@ -28,6 +29,10 @@ html {
 }
 body {
   font-family: var(--font-sans);
+}
+.font-display {
+  font-weight: 500;
+  letter-spacing: -0.02em;
   -webkit-font-smoothing: antialiased;
 }
 :focus-visible {

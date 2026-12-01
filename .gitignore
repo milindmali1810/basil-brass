@@ -18,3 +18,8 @@ uploads/
 .vercel
 .env*
 !.env.example
+
+# design-taste-frontend working files (Chrome profiles, shots); the waivers stay
+/.taste-skill/*
+!/.taste-skill/waivers.json
+/shots/

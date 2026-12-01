@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sky" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Basil &amp; Brass: RSVP and headcount desk for event hosts</title>
+<meta name="description" content="Upload one Excel guest list; every guest is invited and reminded, replies are read, and the host gets one final headcount with dietary counts.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Basil &amp; Brass: RSVP and headcount desk for event hosts">
+<meta property="og:description" content="One guest list in, one final headcount out, with dietary counts and VIPs seated first.">
+<meta property="og:image" content="/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#e9eaec">
+<!-- <link rel="canonical" href="https://[the client's domain]/"> : no own domain yet -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #e9eaec; --p-surface: #f4f5f6; --p-ink: #16181b; --p-muted: #575c62;
+  --p-accent: #28513a; --p-accent-ink: #e9eaec; --p-action: #28513a; --p-action-ink: #e9eaec;
+  --p-inv-bg: #16181b; --p-inv-surface: #222427; --p-inv-ink: #e9eaec; --p-inv-muted: #919295;
+  --p-inv-accent: #e9eaec; --p-inv-accent-ink: #16181b; --p-inv-action: #e9eaec; --p-inv-action-ink: #16181b;
+  --font-display: "Mona Sans", system-ui, sans-serif;
+  --font-text: "Mona Sans", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --display-stretch: 104%;
+  --ly-scale: 0.96;
+}
+</style>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<link rel="stylesheet" href="/assets/ui/window/fragment.css">
+<link rel="stylesheet" href="/assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="/assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="/assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="/assets/ui/toggles/fragment.css">
+<link rel="stylesheet" href="/assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="/assets/ui/files/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<link rel="modulepreload" href="/assets/moments/word-highlight/moment.js">
+<!-- page CSS: the app-frame recipe (sections-library.md) and the card group's panel height -->
+<style>
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  .app .ui-doc { padding: var(--s-6); }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+  #rules .panel { --p-h: 336px; }
+  /* tablet: the four cards on one tall screen (a two-screen split left a 560px hole at 820x1180) */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #rules { --h: 1; }
+    #rules > .wrap { display: flex; flex-direction: column; row-gap: var(--s-6); }
+    #rules .panel { --p-h: 180px; }
+  }
+  /* the footer's mark at the header's size: the kit's 0.6em tile is too small for this face's B */
+  .footer .nav__logo .mark--initial { width: 26px; height: 26px; font-size: 15px; }
+  .faq__visual { --p-h: 220px; }
+  /* #upload and #questions: two groups. One screen side by side on a desktop; on a phone two screens,
+     one group a screen */
+  #upload > .wrap.grid { grid-template-rows: minmax(0, 1fr); }
+  #upload > .wrap > .group { align-self: stretch; }
+  /* #questions from 640 up: the head over the host's emails on the left, the questions on the right */
+  @media (min-width: 640px) {
+    #questions > .wrap.grid { grid-template-rows: auto minmax(0, 1fr); }
+    #questions .q-main { display: contents; }
+    #questions .q-head { grid-column: 1 / span 5; grid-row: 1; }
+    #questions .faq { grid-column: 7 / -1; grid-row: 1 / span 2; }
+    #questions .q-vis { grid-column: 1 / span 5; grid-row: 2; align-self: stretch; margin-top: var(--s-5); }
+  }
+  #upload .upload__checks, #questions .faq__visual { flex: 1 1 auto; }
+  #upload .upload__checks { --p-h: 320px; }
+  @media (max-width: 1023px) {
+    #upload > .wrap > * { grid-column: 1 / -1; min-height: 0; }
+    #upload > .wrap.grid { grid-template-rows: none; }
+  }
+  /* a tablet: each one screen, stacked */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #upload > .wrap.grid { display: flex; flex-direction: column; row-gap: var(--s-6); }
+    #upload > .wrap > .group:last-child { flex: 1 1 auto; }
+    #upload .upload__checks { --p-h: 220px; }
+    #questions .faq__visual { --p-h: 180px; }
+    #questions .q-head, #questions .q-vis { grid-column: 1 / span 6; }
+    #questions .faq { grid-column: 7 / -1; }
+    #questions .ui-note__title time { display: none; }
+  }
+  /* a phone: two screens, one group a screen; the rows are set in screens, since the section's height is
+     only a minimum and 1fr rows would not reach the second screen */
+  @media (max-width: 639px) {
+    #upload, #questions { --hm: 2; }
+    #upload > .wrap.grid, #questions > .wrap.grid { grid-template-rows: repeat(2, calc(100lvh - var(--padt) - var(--padb) - var(--bar))); row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
+    #upload > .wrap > *, #questions > .wrap > * { grid-column: 1 / -1; min-height: 0; align-self: stretch; }
+    #upload .upload__checks, #questions .faq__visual { --p-h: 0px; flex: 1 1 auto; }
+    #questions .q-main { row-gap: var(--s-6); }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    /* the footer's two link columns take the full row */
+    .closing__links .footer__col { grid-column: auto / span 6; }
+  }
+  /* Mona Sans has a width axis: a little narrower on a phone so the hero's h1 stays on two lines at 390 */
+  @media (max-width: 639px) { :root { --display-stretch: 94%; } }
+  @media (min-width: 1024px) and (max-width: 1279px) { #rules .panel { --p-h: 320px; } }
+  /* the close's name set across the .wrap at every width (close-word recipe: hand-set, never scaled by transform) */
+  .close--word { container-type: inline-size; }
+  .close--word .close__word { font-size: calc(100cqi / 5.9); line-height: 1; white-space: nowrap; overflow: visible; }
+  /* the upload form on --g-alt with 48px padding (booking-form recipe); the file field as a drop area */
+  .upload__panel input[type="file"] { width: 100%; min-height: 160px; padding: var(--s-7) var(--s-6); border: 1px dashed color-mix(in oklab, var(--ink) 30%, transparent); border-radius: var(--r-md); background: var(--bg); font: 400 var(--t-body)/1.5 var(--font-text); cursor: pointer; }
+  @media (min-width: 1024px) { .upload__panel input[type="file"] { min-height: 180px; } }
+  @media (max-width: 1023px) { .upload__panel input[type="file"] { min-height: 120px; } }
+  /* the upload's problem list: the form's own error colour, text people read at 16px */
+  .upload__errors { margin-top: var(--s-4); color: var(--error); font: 400 var(--t-body)/1.5 var(--font-text); }
+  .upload__errors[hidden] { display: none; }
+  .upload__errors .upload__title { font-weight: 500; margin: 0; }
+  .upload__errors ul { margin: var(--s-2) 0; padding-left: 1.2em; }
+  .upload__errors p { margin: var(--s-2) 0 0; }
+  @media (max-width: 639px) { #rules .panel { --p-h: 150px; } #rules .ui-chat__day { display: none; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero product (the brass service bell render, asked for by the owner's 3D inspiration), nav nav-cards -> nav-split
+       (no photographs for menu cards), close close-word, footer footer-statement, rhythm surface-pairs, buttons solid,
+       mark initial, ground sky; palette: the owner's inspiration (silver ground, near-black ink) with the house's basil
+       green as the one accent, through start.mjs brand; type mona (the closest to the inspiration's wide display face that passes hero-lines; Sora failed it at 390) over the dealt host
+     moments: word-highlight in #statement
+     effect: the product render on the hero stage (one context at most, a still by default) -->
+
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#report">Report</a></div>
+      <div class="nav__item"><a class="nav__link" href="#rules">Rules</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+      <div class="nav__item"><a class="nav__link" href="/simulate">Test run</a></div>
+    </nav>
+    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">B</span>Basil &amp; Brass</a>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#upload">Upload a guest list</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--product" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text hero__in">
+      <div class="hero__head">
+        <div>
+          <h1 id="hero-h">RSVP and headcount desk for event hosts</h1>
+          <p class="hero__lead">Upload one Excel guest list. We invite every guest, send 2 reminders at most and email you one final headcount.</p>
+        </div>
+        <div class="btn-row"><a class="btn btn--primary" href="#upload">Upload a guest list<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="/BasilBrass_Input_Template.xlsx" download>Download the template</a></div>
+      </div>
+      <div class="hero__stage">
+        <div class="frame" id="bell" data-product="/assets/objects/product-render/specs/service-bell.json" data-product-place="stage" data-product-view="three-quarter"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- APP-FRAME: the product itself, the guest list beside the open final report -->
+  <section class="section" id="report" aria-labelledby="report-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="report-h" class="span-5">One report when RSVPs close</h2>
+        <p class="span-6 start-7">The guest list fills in as replies arrive. At close, seats are allocated, VIPs first, and the host gets one report: a line per guest, the total and dietary counts. <a class="link" href="/simulate">See a test run</a></p>
+      </div>
+      <div class="ui app fill" role="img" aria-label="The Basil and Brass event window: the guest list with each reply's status beside the final headcount report of event EV-02" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="New" data-work="Reading" data-done="Replied">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">EV-02 <i>/</i> <b>Guests</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Replied<em>8</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>New<em>2</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>VIP<em>2</em></span>
+                <span class="ui-win__label">Event</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Seats 12</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Close 21:00</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Guest</span><span>Reply</span><span>Status</span><span>Age</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">NJ</span><span class="ui-win__who">G001 Neha Joshi</span><span class="ui-win__sub">Attending, party of 2</span><span class="ui-win__st is-done" data-st>Replied</span><span class="ui-win__age">2m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">G2</span><span class="ui-win__who">G002</span><span class="ui-win__sub">Attending, party of 3</span><span class="ui-win__st is-done" data-st>Replied</span><span class="ui-win__age">5m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">G3</span><span class="ui-win__who">G003</span><span class="ui-win__sub">&ldquo;Maybe, let me check&rdquo;</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">8m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">G4</span><span class="ui-win__who">G004</span><span class="ui-win__sub">No reply yet, VIP</span><span class="ui-win__st is-you" data-st>Reminded</span><span class="ui-win__age">15m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">G5</span><span class="ui-win__who">G005</span><span class="ui-win__sub">Attending on her own</span><span class="ui-win__st is-done" data-st>Replied</span><span class="ui-win__age">17m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">G6</span><span class="ui-win__who">G006</span><span class="ui-win__sub">&ldquo;We&rsquo;re three, all veg&rdquo;</span><span class="ui-win__st" data-st>New</span><span class="ui-win__age">20m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">G7</span><span class="ui-win__who">G007</span><span class="ui-win__sub">Coming with two kids</span><span class="ui-win__st is-done" data-st>Replied</span><span class="ui-win__age">24m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">G8</span><span class="ui-win__who">G008</span><span class="ui-win__sub">Can't make it, sorry</span><span class="ui-win__st is-done" data-st>Replied</span><span class="ui-win__age">31m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">G9</span><span class="ui-win__who">G009</span><span class="ui-win__sub">Attending, party of 2</span><span class="ui-win__st is-done" data-st>Replied</span><span class="ui-win__age">38m</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">G10</span><span class="ui-win__who">G010</span><span class="ui-win__sub">Please stop emailing me</span><span class="ui-win__st is-done" data-st>Replied</span><span class="ui-win__age">40m</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop>
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">To the host, 21:01</div>
+              <div class="ui-doc__title">[EV-02] Final headcount</div>
+              <div class="ui-doc__text">G001 | ATTENDING | 2<br>G002 | ATTENDING | 3<br>G003 | DECLINED | 0<br>G004 | NO_REPLY | 0<br>G005 | ATTENDING | 1</div>
+              <div class="ui-doc__text">G006 | WAITLISTED | 0<br>G007 | ATTENDING | 3<br>G008 | DECLINED | 0<br>G009 | ATTENDING | 2<br>G010 | DECLINED | 0</div>
+              <div class="ui-doc__text"><mark class="ui-doc__mark is-on">Total headcount: 11</mark></div>
+              <div class="ui-doc__text">Dietary requirements:<br><mark class="ui-doc__mark" data-kind="Dietary" data-msg="Counted for seated guests only, as they wrote them." data-where="Replies of G001, G002 and G007">vegetarian: 4</mark><br>jain: 2<br>vegan: 1</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Seats</span></div>
+              <div class="ui-doc__msg" data-doc-msg>11 of 12 seats; G006's party of 3 did not fit.</div>
+              <div class="ui-doc__where" data-doc-where>Venue capacity 12, VIPs seated first</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES-2X2 on the surface band (rhythm surface-pairs): how replies become seats -->
+  <section class="section g2 ground-surface" id="rules" aria-labelledby="rules-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="rules-h">How replies become a headcount</h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Counts plus-ones in the headcount</h3>
+            <p>&ldquo;I&rsquo;ll bring my wife&rdquo; becomes a party of 2. Dietary needs are counted per person, only as the guest wrote them.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:56px;--ay-sm:56px" data-ui-loop>
+                <div class="ui ui-panel ui-chat" data-ui="chat">
+                  <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Replies to EV-02</div><span class="ui-spacer"></span></div>
+                  <div class="ui-chat__body">
+                    <div class="ui-chat__day">Today, 19:42</div>
+                    <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Yes, I&rsquo;ll bring my wife. I&rsquo;m vegetarian and she&rsquo;s Jain.</span></div>
+                    <div class="ui-msg ui-msg--bot" data-chat-a>
+                      <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                      <span class="ui-msg__col">
+                        <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="ui-chat__answer">Understood as <b>attending, party of 2</b>: vegetarian 1, Jain 1.</span>
+                        <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Reply from G001</span></span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="ui-chat__input"><span class="ui-chat__ph">Reply as a guest</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Asks once when an RSVP is unclear</h3>
+            <p>A &ldquo;maybe&rdquo; gets one short question. Still unclear when RSVPs close, the guest counts as not attending.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Question sent to G003<time>now</time></span><span class="ui-note__body">Reply was &ldquo;Maybe, let me check&rdquo;</span></span></li>
+                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">G3</span><span class="ui-note__text"><span class="ui-note__title">G003 answered<time>6m</time></span><span class="ui-note__body">Sorry, I can&rsquo;t come after all</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Marked as declined<time>6m</time></span><span class="ui-note__body">No more emails to G003</span></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Stops RSVP emails when a guest says no</h3>
+          <p>Decliners and anyone who asks to be left alone are never emailed again. The caterer is never emailed at all.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px;--ay-sm:56px">
+              <div class="ui ui-panel ui-toggles" data-ui="toggles">
+                <div class="ui-head">
+                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+                  <div class="ui-title">Email rules</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-tg-count>4 of 4 on</div>
+                </div>
+                <ul class="ui-toggles__list">
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Two reminders at most</span><span class="ui-tg__sub">At the gap your file sets</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Two reminders at most"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">No email after a decline</span><span class="ui-tg__sub">Reminders stop at once</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="No email after a decline"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">No email after &ldquo;stop&rdquo;</span><span class="ui-tg__sub">Opt-outs are never contacted</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="No email after stop"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Guests and host only</span><span class="ui-tg__sub">Never the caterer</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Guests and host only"><i></i></button></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Seats VIPs first in the headcount</h3>
+          <p>Capacity counts plus-ones. VIPs are seated first, then everyone else in reply order; a party that doesn&rsquo;t fit is told.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+              <div class="ui ui-panel ui-checks" data-ui="checklist">
+                <div class="ui-checks__head"><div class="ui-title">Seating at close, 12 seats</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 of 4</div></div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">G001, VIP: 2 seats</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">G002: 3 seats</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">G005: 1 seat</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">G006: party of 3, waitlisted</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- word-highlight: one statement of 12 to 40 words in its own section, one strong word in <strong> -->
+  <section class="section statement" id="statement" data-moment="word-highlight" aria-label="The rules every event follows">
+    <div class="wrap">
+      <p class="t-label">Every event</p>
+      <p class="mo-wh__text">Every guest is emailed once and reminded twice at most, never after a no. Every subject line starts with <strong>the event ID</strong>.</p>
+    </div>
+  </section>
+
+  <!-- BOOKING-FORM recipe: the page's one task, the upload. Text left, the form on --g-alt right -->
+  <section class="section" id="upload" aria-labelledby="upload-h">
+    <div class="wrap grid grid--top">
+      <div class="span-6 group stack-4">
+        <h2 id="upload-h">Upload the guest list for an RSVP</h2>
+        <p>One .xlsx with a Guests sheet and an Event sheet. If anything is missing, no guest is emailed and you see what to fix. <a class="link" href="/docs">Read the file format</a></p>
+        <div class="upload__panel">
+          <form class="form" id="upload-form" action="/api/events" method="post" enctype="multipart/form-data" novalidate>
+            <div class="field field--full"><label for="f-file">Guest list (.xlsx)</label>
+              <input id="f-file" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="f-file-err">
+              <p class="field__error" id="f-file-err" hidden>Choose the guest list file, an .xlsx.</p></div>
+            <div class="upload__errors field--full" id="upload-errors" role="alert" hidden></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit">Upload a guest list</button></div>
+            <p class="form__status" role="status" data-form-status></p>
+            <p class="t-small muted">Invitations go out as soon as the file passes the check.</p>
+          </form>
+        </div>
+      </div>
+      <div class="span-6 start-7 group">
+        <div class="panel upload__checks">
+          <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:32px;--ay-sm:24px" data-ui-loop>
+            <div class="ui ui-files" data-ui="files" data-reading="Checking {n} of {total}">
+              <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>6 checks passed</span></div>
+              <ul class="ui-files__grid">
+                <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/xlsx.svg" alt=""></span><span class="ui-file__name">Guests sheet</span><span class="ui-file__kind">Found</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/xlsx.svg" alt=""></span><span class="ui-file__name">Event sheet</span><span class="ui-file__kind">Found</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/xlsx.svg" alt=""></span><span class="ui-file__name">Guest emails</span><span class="ui-file__kind">All valid</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/xlsx.svg" alt=""></span><span class="ui-file__name">Host email</span><span class="ui-file__kind">Valid</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/xlsx.svg" alt=""></span><span class="ui-file__name">Venue capacity</span><span class="ui-file__kind">A whole number</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+                <li class="ui-file is-done"><span class="ui-file__icon"><img src="/assets/icons/xlsx.svg" alt=""></span><span class="ui-file__name">Reminder gap</span><span class="ui-file__kind">In minutes</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+              </ul>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ: every answer open -->
+  <section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap grid grid--top">
+      <div class="group q-main">
+        <div class="span-5 stack-4 q-head">
+          <h2 id="questions-h">Questions</h2>
+          <p>The rules come from the event file; nothing else is set by hand.</p>
+          <p><a class="link" href="/simulate">Try a test run</a></p>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>What is in the final headcount email?</h3><p>A line per guest, the total with plus-ones and a count of each dietary need, under the event ID.</p></div>
+          <div class="faq__item"><h3>What if a VIP never sends an RSVP?</h3><p>They are not counted, and the host gets an escalation email for each silent VIP.</p></div>
+          <div class="faq__item"><h3>Does the RSVP desk email the caterer?</h3><p>No. It writes to the guests and the host only.</p></div>
+          <div class="faq__item"><h3>Can I try the RSVP desk without real guests?</h3><p>Yes. A test run plays a whole event in seconds and sends nothing.</p></div>
+        </div>
+      </div>
+      <div class="span-5 group q-vis">
+          <div class="panel faq__visual">
+            <div class="stage"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:40px;--ay-sm:24px">
+              <div class="ui ui-notify" data-ui="notify">
+                <ul class="ui-notify__list" data-notify-list>
+                  <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">[EV-02] Final headcount<time>21:01</time></span><span class="ui-note__body">To the host: 10 guest lines, total 11</span></span></li>
+                  <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">[EV-02] ESCALATION [G004]<time>21:01</time></span><span class="ui-note__body">To the host: VIP G004 did not reply</span></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Get the headcount for your next event</h2></div>
+        <a class="btn btn--primary" href="#upload">Upload a guest list<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Basil &amp; Brass</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">B</span>Basil &amp; Brass</a>
+          <p class="footer__lede">The RSVP and headcount desk of Basil &amp; Brass Events, Pune.</p>
+        </div>
+        <div class="span-3 footer__col"><h3>Product</h3><ul><li><a href="#report">Report</a></li><li><a href="#rules">Rules</a></li><li><a href="#questions">Questions</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Tools</h3><ul><li><a href="/simulate">Test run</a></li><li><a href="/docs">File format</a></li><li><a href="/BasilBrass_Input_Template.xlsx" download>Template file</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Basil &amp; Brass Events</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href="#upload">Upload a guest list</a>
+</nav>
+
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+<script type="module" src="/assets/objects/product-render/auto.js"></script>
+<script type="module" src="/upload.js"></script>
+</body>
+</html>

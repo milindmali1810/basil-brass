@@ -1,0 +1,5 @@
+[
+  { "check": "scroll-reveal", "target": "div.closing__cta.close--word > div.section-head--split > a.btn.btn--primary", "reason": "the only IntersectionObserver on this button is the kit's own system.js action bar (it watches twins of its button); the page adds no reveal, and the 0.1s colour is the kit's button transition" },
+  { "check": "hero-screen", "target": "section.hero.hero--product \"RSVP and headcount desk", "reason": "the 12px is the kit's product-render frame, which layout.css insets -7% top and bottom by design; the rendered bell itself sits inside the hero" },
+  { "check": "hero-screen", "target": "div#bell", "reason": "div#bell is the kit's product-render frame (layout.css inset -7% 0); the visible bell render is inside the 900px hero, only the frame's transparent margin passes it" }
+]

@@ -1,0 +1,192 @@
+{
+  "id": "service-bell",
+  "name": "Service bell",
+  "label": "A brass service bell on a walnut base",
+  "units": "m",
+  "angle": -28,
+  "camera": {
+    "elev": 14
+  },
+  "turn": {
+    "mode": "sway",
+    "amp": 22,
+    "period": 20
+  },
+  "colors": [
+    {
+      "id": "basil",
+      "name": "Basil green",
+      "accent": "#28513a"
+    }
+  ],
+  "supports": [
+    "three-quarter",
+    "side",
+    "front"
+  ],
+  "make": {
+    "variants": [
+      "three-quarter"
+    ],
+    "grounds": [
+      "light"
+    ],
+    "px": 1100
+  },
+  "materials": {
+    "brass": {
+      "kind": "chrome",
+      "color": "#d2a64c"
+    },
+    "brass-inner": {
+      "kind": "metal",
+      "color": "#9c7a33",
+      "finish": "satin"
+    },
+    "plunger": {
+      "kind": "chrome"
+    },
+    "base": {
+      "kind": "wood",
+      "color": "#5a3a24",
+      "grain": "x",
+      "scale": 1.6
+    },
+    "felt": {
+      "kind": "fabric",
+      "color": "#1d1e20",
+      "weave": 700
+    }
+  },
+  "parts": [
+    {
+      "name": "felt pad",
+      "type": "cylinder",
+      "at": [
+        0,
+        0.0015,
+        0
+      ],
+      "r": 0.0505,
+      "h": 0.003,
+      "round": 0.001,
+      "mat": "felt"
+    },
+    {
+      "name": "base",
+      "type": "cylinder",
+      "at": [
+        0,
+        0.0115,
+        0
+      ],
+      "r": 0.053,
+      "h": 0.017,
+      "round": 0.005,
+      "mat": "base"
+    },
+    {
+      "name": "base band",
+      "type": "torus",
+      "at": [
+        0,
+        0.0118,
+        0
+      ],
+      "axis": "y",
+      "R": 0.0528,
+      "r": 0.0016,
+      "mat": "brass"
+    },
+    {
+      "name": "base plate",
+      "type": "cylinder",
+      "at": [
+        0,
+        0.0208,
+        0
+      ],
+      "r": 0.0445,
+      "h": 0.0016,
+      "round": 0.0008,
+      "mat": "brass-inner"
+    },
+    {
+      "name": "dome",
+      "type": "shade",
+      "from": [
+        0,
+        0.0595,
+        0
+      ],
+      "to": [
+        0,
+        0.0222,
+        0
+      ],
+      "r1": 0.012,
+      "r2": 0.0425,
+      "t": 0.0018,
+      "bulge": 1.0,
+      "mat": "brass",
+      "innerMat": "brass-inner"
+    },
+    {
+      "name": "dome rim",
+      "type": "torus",
+      "at": [
+        0,
+        0.0226,
+        0
+      ],
+      "axis": "y",
+      "R": 0.0418,
+      "r": 0.0014,
+      "mat": "brass"
+    },
+    {
+      "name": "plunger rod",
+      "type": "tube",
+      "from": [
+        0,
+        0.0575,
+        0
+      ],
+      "to": [
+        0,
+        0.0735,
+        0
+      ],
+      "r": 0.0026,
+      "mat": "plunger"
+    },
+    {
+      "name": "plunger collar",
+      "type": "cylinder",
+      "at": [
+        0,
+        0.0592,
+        0
+      ],
+      "r": 0.0062,
+      "h": 0.0026,
+      "round": 0.001,
+      "mat": "plunger"
+    },
+    {
+      "name": "plunger cap",
+      "type": "ellipsoid",
+      "at": [
+        0,
+        0.0752,
+        0
+      ],
+      "size": [
+        0.0112,
+        0.0044,
+        0.0112
+      ],
+      "mat": "plunger"
+    }
+  ]
+}

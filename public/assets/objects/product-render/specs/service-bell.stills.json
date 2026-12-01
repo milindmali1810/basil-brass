@@ -1,0 +1,38 @@
+{
+ "id": "service-bell",
+ "made": "2026-12-01T05:28:16.727Z",
+ "px": 1100,
+ "grounds": [
+  "light"
+ ],
+ "colors": [
+  "basil"
+ ],
+ "variants": {
+  "three-quarter": {
+   "view": "three-quarter",
+   "scene": null,
+   "off": false,
+   "grounds": [
+    "light"
+   ],
+   "stills": {
+    "light": {
+     "basil": {
+      "file": "stills/service-bell-three-quarter-basil.webp",
+      "half": "stills/service-bell-three-quarter-basil-half.webp",
+      "w": 1128,
+      "h": 956
+     }
+    }
+   },
+   "box": [
+    0.0053,
+    0.0063,
+    0.9885,
+    0.9801
+   ],
+   "px": 1100
+  }
+ }
+}
