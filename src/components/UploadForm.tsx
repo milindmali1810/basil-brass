@@ -45,7 +45,7 @@ export function UploadForm() {
       {error && <ValidationErrors {...error} />}
       <button type="submit" className={`${btnPrimary} w-full`} disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-        {busy ? "Checking your file…" : "Validate & start RSVP"}
+        {busy ? "Validating and starting…" : "Validate & start RSVP"}
       </button>
       <p className="text-center text-xs text-muted">
         Real emails go to your guests. If the file has a problem, nothing is sent and you&apos;ll see exactly what to fix.

@@ -154,6 +154,8 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
   // Live: only parties that fit count as Attending; the rest show under Waitlisted (rows add up to the guest count).
   const comingParties = data.guests.filter((g) => (closed ? g.finalStatus === "ATTENDING" : g.state === "ATTENDING" && g.projectedSeated !== false)).length;
   const silentVips = data.guests.filter((g) => g.vip && (closed ? g.finalStatus === "NO_REPLY" : g.state === "AWAITING")).length;
+  const alertsSent = data.outbox.filter((e) => e.kind === "ESCALATION" && e.status === "SENT").length;
+  const alertNote = !closed ? "" : alertsSent >= silentVips ? " · host alerted" : alertsSent > 0 ? ` · ${alertsSent} alert${alertsSent > 1 ? "s" : ""} sent` : " · alert not emailed";
 
   const headline = closed
     ? h.reportStatus === "SENT"
@@ -161,8 +163,10 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
       : h.reportStatus === "QUEUED" || h.reportStatus === "SENDING"
         ? "Done. Sending the final headcount to the host…"
         : h.reportStatus === "FAILED" || h.reportStatus === "UNKNOWN"
-          ? "Done, but the final headcount email could not be delivered. Copy it from the report below."
-          : "Done. The final headcount is below (not emailed: the host address is a test address or email is off)."
+          ? h.reportStatus === "FAILED"
+            ? "Done, but sending the final headcount to the host failed. Copy it from the report below."
+            : "Done, but we can't confirm the final headcount email went out. Copy it from the report below."
+          : `Done. The final headcount is below (not emailed: ${NOT_SENT_REASON[h.reportStatus ?? ""] ?? "email is off"}).`
     : noReply > 0
       ? `Collecting replies. ${plural(noReply, "guest hasn't", "guests haven't")} answered yet${h.nextReminderAt ? `; next reminder at ${fmt(h.nextReminderAt)}` : ""}.`
       : "Everyone has replied. The headcount becomes final when the window closes.";
@@ -179,7 +183,7 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
     { icon: Hourglass, label: "Waitlisted", value: h.partiesWaitlisted, tone: "text-brass-600", hint: closed ? "didn't fit the venue" : "won't fit if it closed now" },
     { icon: HelpCircle, label: "Unsure", value: unclear, tone: "text-sky-700", hint: "asked to clarify" },
     { icon: XCircle, label: "Declined", value: notComing, tone: "text-red-700" },
-    { icon: CircleDashed, label: closed ? "No reply" : "Awaiting reply", value: noReply, tone: "text-stone-500", hint: silentVips ? `${plural(silentVips, "VIP")}${closed ? " · host alerted" : ""}` : undefined },
+    { icon: CircleDashed, label: closed ? "No reply" : "Awaiting reply", value: noReply, tone: "text-stone-500", hint: silentVips ? `${plural(silentVips, "VIP")}${alertNote}` : undefined },
   ].filter((r) => r.value > 0 || r.label === "Attending" || r.label === "No reply" || r.label === "Awaiting reply");
 
   return (
@@ -190,7 +194,11 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted">
             {closed ? "Final headcount" : "Provisional seats"}
-            {!closed && <Badge tone="blue">Provisional</Badge>}
+            {!closed && (
+              <span aria-hidden>
+                <Badge tone="blue">Provisional</Badge>
+              </span>
+            )}
           </p>
           <p className="mt-1 flex items-baseline gap-3">
             <span className={`font-display text-7xl font-semibold leading-none tabular-nums ${closed ? "text-basil-900" : "text-basil-700"}`}>{h.people}</span>
@@ -208,7 +216,7 @@ function HeadcountHero({ data }: { data: PublicEvent }) {
           <div className="mt-6">
             <div className="flex justify-between text-sm">
               <span className="font-medium text-ink">
-                {h.people} of {h.capacity} seats {closed ? "filled" : "taken"}
+                {h.people} of {h.capacity} seats {closed ? "filled" : "would be filled"}
               </span>
               <span className="text-muted">{free > 0 ? `${free} free` : "Venue full"}</span>
             </div>
@@ -331,7 +339,8 @@ function ReportCard({ id, report, data }: { id: string; report: string; data: Pu
         <pre className="overflow-x-auto rounded-xl bg-basil-900 p-4 font-mono text-sm leading-relaxed text-basil-50">{report}</pre>
         {escalations.length > 0 && (
           <p className="mt-3 flex items-center gap-2 text-sm text-muted">
-            <Crown className="size-4 text-brass-600" aria-hidden /> Separate alerts sent: {escalations.map((e) => e.subject).join(", ")}
+            <Crown className="size-4 text-brass-600" aria-hidden /> Separate VIP alerts:{" "}
+            {escalations.map((e) => `${e.subject} (${e.status === "SENT" ? "accepted by Gmail" : "not sent"})`).join(", ")}
           </p>
         )}
       </div>
@@ -339,11 +348,19 @@ function ReportCard({ id, report, data }: { id: string; report: string; data: Pu
   );
 }
 
-function response(g: G, closed: boolean): { icon: typeof Users; text: string; tone: string } {
+const NOT_SENT_REASON: Record<string, string> = {
+  SKIPPED_RESERVED: "the host address is a test address",
+  RECORDED: "email is off",
+  SKIPPED_NOT_ALLOWED: "the host address isn't on the allowed list",
+  SKIPPED_CAP: "today's email limit was reached",
+};
+
+function response(g: G, closed: boolean, alerted = false): { icon: typeof Users; text: string; tone: string } {
   if (closed) {
     if (g.finalStatus === "ATTENDING") return { icon: CheckCircle2, text: `Seated · ${plural(g.finalSeats, "person", "people")}`, tone: "text-basil-700" };
     if (g.finalStatus === "WAITLISTED") return { icon: Hourglass, text: `Waitlisted · party of ${g.partySize} didn't fit`, tone: "text-brass-600" };
-    if (g.finalStatus === "NO_REPLY") return { icon: CircleDashed, text: g.vip ? "Didn't reply · host alerted" : "Didn't reply", tone: "text-stone-600" };
+    if (g.finalStatus === "NO_REPLY")
+      return { icon: CircleDashed, text: g.vip ? (alerted ? "Didn't reply · host alerted" : "Didn't reply · VIP alert not emailed") : "Didn't reply", tone: "text-stone-600" };
     if (g.state === "OPTED_OUT") return { icon: XCircle, text: "Declined · asked not to be contacted", tone: "text-red-700" };
     if (g.state === "UNCLEAR") return { icon: XCircle, text: "Declined · reply stayed unclear", tone: "text-red-700" };
     return { icon: XCircle, text: "Declined", tone: "text-red-700" };
@@ -371,7 +388,7 @@ function GuestList({ data }: { data: PublicEvent }) {
       <CardHeader title="Guests" subtitle={closed ? "Final status and seats for each guest" : "Each guest's latest answer"} />
       <ul className="divide-y divide-line">
         {data.guests.map((g) => {
-          const r = response(g, closed);
+          const r = response(g, closed, data.outbox.some((e) => e.kind === "ESCALATION" && e.guestId === g.guestId && e.status === "SENT"));
           const Icon = r.icon;
           return (
             <li key={g.guestId} className="flex gap-4 px-5 py-4">

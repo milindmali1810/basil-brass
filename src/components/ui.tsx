@@ -95,7 +95,10 @@ type HostNote = { sent?: boolean; status?: string; to?: string; reason?: string 
 
 /** What happened to the host's copy of the problem list, in plain words. */
 function hostNoteText(n: HostNote): string {
-  if (!n.to) return "The file has no usable host email, so this page is the only place the problem is shown.";
+  if (!n.to)
+    return /event_id/i.test(n.reason ?? "")
+      ? "The file has no usable event ID, so the host couldn't be emailed (every email subject must start with it)."
+      : "The file has no usable host email, so this page is the only place the problem is shown.";
   switch (n.status) {
     case "SENT":
       return `We've also emailed this list to the host (${n.to}).`;

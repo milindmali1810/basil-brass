@@ -198,6 +198,8 @@ Guests (final seats)   ·   ▸ Activity
 | Activity › Emails | `outbox[].status` | label map: SENT → "Accepted by Gmail", RECORDED / SKIPPED_* → "Not sent (test address)", FAILED → "Failed" | 4 s | "No emails yet" |
 | Report block | GET `/api/events/:id/report` text, or `report` | none (exact server text) | once closed | hidden while open |
 | Upload errors | POST `/api/events` 422 `error.details[].message`, `hostNotification.status` | label map | on submit | — |
+Note: while RSVPs are open, the page's "Attending" row counts only parties that would be seated (projection); the API's `summary.attending` counts every guest who said yes. Both are correct for their purpose; the page also shows "Waitlisted" so the rows add up to the guest count.
+
 Polling stops once the event is closed and no email is queued. Loading: spinner then skeleton. Fetch error: "Connection problem, retrying" (already implemented).
 
 ## 10. Visual system

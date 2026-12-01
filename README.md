@@ -96,7 +96,7 @@ Any status read also runs an idempotent tick, so the event progresses even if a 
 - **Undeliverable test addresses** (`example.com`, `*.test`, `*.invalid`, …) can never receive mail. They are processed normally, and their emails are recorded and shown, but not sent.
 - **Email delivery status** is tracked honestly: `SENT` means accepted by Gmail SMTP, not "read by guest".
 - **Reading replies:** an LLM via AI Gateway reads each reply into a strict, validated schema. If the model is unavailable, a deterministic rules reader takes over. The rules reader is tested on a 100-phrase corpus covering numbers and "+2", "me and my partner", declines like "out of town", opt-outs, Hinglish, and updates such as "my husband can't come anymore". It uses the guest's current RSVP for updates. Anything uncertain gets one clarification email, never a guess.
-- **No file handy?** The upload form and the simulator have one-click buttons for a bundled 6-minute demo list and a deliberately broken file.
+- **No file handy?** The **Test run** page (header link) has one-click buttons for a bundled 6-minute demo list and a deliberately broken file. The landing page stays upload-only.
 
 ## 5. API (for automated testing)
 
