@@ -193,10 +193,10 @@ export function applyReply(
         g.note = `Attending, party of ${g.partySize}`;
         return record(`attending, party of ${g.partySize}`);
       }
-      return unclear("you said you're coming, but we couldn't tell how many people will be in your party.");
+      return unclear("we weren't quite sure how many people will be joining you.");
     case "UNCLEAR":
     default:
-      return unclear("we couldn't tell whether you will attend.");
+      return unclear("we weren't quite sure whether you'll be able to attend.");
   }
 
   function unclear(reason: string): string {
