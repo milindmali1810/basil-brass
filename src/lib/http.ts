@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { EventState, OutboxEmail } from "@/domain/types";
+import { allocate, reminderTimes } from "@/domain/engine";
 
 export function apiError(status: number, code: string, message: string, extra: Record<string, unknown> = {}) {
   return NextResponse.json({ ok: false, error: { code, message, ...extra } }, { status });
@@ -53,6 +54,14 @@ const publicEmail = (e: OutboxEmail) => ({
 export function publicEvent(s: EventState) {
   const count = (pred: (g: EventState["guests"][number]) => boolean) => s.guests.filter(pred).length;
   const closed = s.status === "CLOSED";
+  // Live projection = exactly what the final allocation would be if the window closed now.
+  const projected = closed ? null : allocate(s.guests, s.event.venueCapacity);
+  const seated = (g: EventState["guests"][number]) => (closed ? g.finalStatus === "ATTENDING" : projected!.has(g.guestId));
+  const people = closed ? s.guests.reduce((n, g) => n + g.finalSeats, 0) : [...projected!.values()].reduce((a, b) => a + b, 0);
+  const requested = s.guests.reduce((n, g) => n + (g.state === "ATTENDING" ? (g.partySize ?? 0) : 0), 0);
+  const diet = new Map<string, number>();
+  for (const g of s.guests) if (seated(g)) for (const d of g.dietary) diet.set(d.label, (diet.get(d.label) ?? 0) + d.count);
+  const nextReminder = closed ? null : (reminderTimes(s).find((t) => t.getTime() > Date.now()) ?? null);
   return {
     id: s.id,
     mode: s.mode,
@@ -76,8 +85,22 @@ export function publicEvent(s: EventState) {
       emailsRecorded: s.outbox.length,
       finalHeadcount: s.status === "CLOSED" ? s.guests.reduce((n, g) => n + g.finalSeats, 0) : null,
     },
+    headcount: {
+      final: closed,
+      people, // seated people incl. plus-ones (final, or projected if the window closed now)
+      capacity: s.event.venueCapacity,
+      requested, // everyone who said yes, before applying capacity
+      overflowPeople: Math.max(0, requested - people),
+      partiesSeated: count(seated),
+      partiesWaitlisted: count((g) => (closed ? g.finalStatus === "WAITLISTED" : g.state === "ATTENDING" && !projected!.has(g.guestId))),
+      dietary: [...diet.entries()].sort((a, b) => b[1] - a[1]).map(([label, n]) => ({ label, count: n })),
+      nextReminderAt: nextReminder?.toISOString() ?? null,
+      reportSentAt: s.outbox.find((e) => e.kind === "FINAL_REPORT")?.sentAt ?? null,
+    },
     guests: s.guests.map((g) => ({
       guestId: g.guestId,
+      projectedSeated: !closed && g.state === "ATTENDING" ? projected!.has(g.guestId) : null,
+      lastReply: [...s.replies].reverse().find((r) => r.guestId === g.guestId)?.text.slice(0, 160) ?? null,
       name: g.name,
       email: maskEmail(g.email),
       vip: g.vip,
